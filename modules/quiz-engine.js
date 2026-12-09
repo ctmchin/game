@@ -155,9 +155,19 @@ function renderDailyQuiz(containerId, dataArray, type = 'normal', isMeme = false
     return;
   }
   const dayIndex = getDaysSinceSept1();
-  // 取出題目後打亂選項 + 同步解析
-  const rawQ = dataArray[dayIndex % dataArray.length];
-  const q = shuffleQuestionDaily(rawQ, dayIndex);
+  const questionIndex = dayIndex % dataArray.length;
+  const rawQ = dataArray[questionIndex];
+
+console.log('每日題目檢查：', {
+  containerId,
+  browserDate: new Date().toString(),
+  dayIndex,
+  dataLength: dataArray.length,
+  questionIndex,
+  selectedQuestion: rawQ.question
+});
+
+const q = shuffleQuestionDaily(rawQ, dayIndex);
 
   const memeHtml = isMeme && q && q.emoji ? `<div style="font-size: 4rem; text-align: center; margin-bottom: 10px;">${htmlEscape(q.emoji)}</div>` : '';
   const optionsHtml = buildOptionsHtml(q, type, false);
