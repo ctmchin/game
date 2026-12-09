@@ -1,15 +1,99 @@
 // ========================================================
-// MODULE: quiz-engine.js (cleaned & robust)
+// MODULE: quiz-engine.js (cleaned & robust + 選項隨機+解析對應版)
 // ========================================================
 
 import * as allData from '../data/index.js';
+
+// ========== 隨機打亂 + 解析標籤同步工具 ==========
+// 日期種子隨機器：保證同一天的亂數結果完全一致
+function seededRandom(seed) {
+  let s = seed;
+  return function () {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+// 同步解析裡的 A/B/C/D 標籤與新選項順序
+function syncExplanationLabels(question, shuffledArr) {
+  let expl = question.explanation || '';
+  
+  // 第一步：把原來的 A 句 / B 句 替換成臨時占位符，避免重複替換混亂
+  for (let oldIdx = 0; oldIdx < 4; oldIdx++) {
+    const oldLabel = String.fromCharCode(65 + oldIdx);
+    const regex = new RegExp(`${oldLabel} 句`, 'g');
+    expl = expl.replace(regex, `__TMP_${oldIdx}__`);
+  }
+  
+  // 第二步：把占位符替換成新順序對應的字母
+  for (let newIdx = 0; newIdx < shuffledArr.length; newIdx++) {
+    const oldIdx = shuffledArr[newIdx].originalIndex;
+    const newLabel = String.fromCharCode(65 + newIdx);
+    const regex = new RegExp(`__TMP_${oldIdx}__`, 'g');
+    expl = expl.replace(regex, `${newLabel} 句`);
+  }
+  
+  return expl;
+}
+
+// 每日固定打亂選項（同一天結果相同）+ 同步解析
+function shuffleQuestionDaily(question, daySeed) {
+  const random = seededRandom(daySeed);
+  // 移除選項裡寫死的 A. / B. / C. / D. 前綴
+  const optionsClean = question.options.map(opt => opt.replace(/^[A-D]\.\s*/, ''));
+  // 標記每個選項的原索引與是否為正解
+  const optionsWithFlag = optionsClean.map((text, idx) => ({
+    text,
+    isCorrect: idx === question.correctIndex,
+    originalIndex: idx
+  }));
+
+  // 用當天種子打亂
+  const arr = [...optionsWithFlag];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+
+  // 返回新題目：選項、正確索引、解析標籤全部同步更新
+  return {
+    ...question,
+    options: arr.map(item => item.text),
+    correctIndex: arr.findIndex(item => item.isCorrect),
+    explanation: syncExplanationLabels(question, arr)
+  };
+}
+
+// 完全隨機打亂選項（給無限模式用）+ 同步解析
+function shuffleQuestion(question) {
+  const optionsClean = question.options.map(opt => opt.replace(/^[A-D]\.\s*/, ''));
+  const optionsWithFlag = optionsClean.map((text, idx) => ({
+    text,
+    isCorrect: idx === question.correctIndex,
+    originalIndex: idx
+  }));
+
+  const arr = [...optionsWithFlag];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+
+  return {
+    ...question,
+    options: arr.map(item => item.text),
+    correctIndex: arr.findIndex(item => item.isCorrect),
+    explanation: syncExplanationLabels(question, arr)
+  };
+}
+// ========== 工具結束 ==========
 
 function getDaysSinceSept1() {
   const now = new Date();
   let currentYear = now.getFullYear();
   if (now.getMonth() < 8) currentYear--;
   const sept1 = new Date(currentYear, 8, 1);
-  return Math.floor(Math.abs(now - sept1) / 86400000);
+  return Math.floor(Math.abs(now - sept1) / 8640000);
 }
 
 function htmlEscape(s = '') {
@@ -36,7 +120,9 @@ function buildOptionsHtml(q, type, isInfinite) {
   const questionText = encodeAttr(q.question || q.ancient || '');
   return q.options.map((opt, i) => {
     const optText = htmlEscape(opt);
-    return `<button class="btn-option" data-idx="${i}" data-correct="${correctIndex}" data-expl="${expl}" data-type="${htmlEscape(type)}" data-infinite="${isInfinite ? '1' : '0'}" data-question="${questionText}">${optText}</button>`;
+    // 動態加上 A. / B. / C. / D. 前綴
+    const label = String.fromCharCode(65 + i);
+    return `<button class="btn-option" data-idx="${i}" data-correct="${correctIndex}" data-expl="${expl}" data-type="${htmlEscape(type)}" data-infinite="${isInfinite ? '1' : '0'}" data-question="${questionText}">${label}. ${optText}</button>`;
   }).join('');
 }
 
@@ -44,10 +130,8 @@ function attachOptionHandlers(container) {
   if (!container) return;
   const options = container.querySelectorAll('.btn-option');
   options.forEach(btn => {
-    // idempotent: remove old handler if any
     btn.replaceWith(btn.cloneNode(true));
   });
-  // reselect
   container.querySelectorAll('.btn-option').forEach(btn => {
     btn.addEventListener('click', () => {
       const clickedIndex = Number(btn.getAttribute('data-idx'));
@@ -56,7 +140,6 @@ function attachOptionHandlers(container) {
       const type = btn.getAttribute('data-type') || 'normal';
       const isInfinite = btn.getAttribute('data-infinite') === '1';
       const questionText = decodeAttr(btn.getAttribute('data-question') || '');
-      // delegate to the global handler
       if (typeof window.checkStaticAnswer === 'function') {
         window.checkStaticAnswer(btn, clickedIndex, correctIndex, explanation, type, isInfinite, questionText);
       }
@@ -72,7 +155,10 @@ function renderDailyQuiz(containerId, dataArray, type = 'normal', isMeme = false
     return;
   }
   const dayIndex = getDaysSinceSept1();
-  const q = dataArray[dayIndex % dataArray.length];
+  // 取出題目後打亂選項 + 同步解析
+  const rawQ = dataArray[dayIndex % dataArray.length];
+  const q = shuffleQuestionDaily(rawQ, dayIndex);
+
   const memeHtml = isMeme && q && q.emoji ? `<div style="font-size: 4rem; text-align: center; margin-bottom: 10px;">${htmlEscape(q.emoji)}</div>` : '';
   const optionsHtml = buildOptionsHtml(q, type, false);
   const questionText = htmlEscape(q.question || q.ancient || '');
@@ -87,7 +173,10 @@ function renderInfiniteQuiz(containerId, dataArray, type = 'normal', isMeme = fa
     return;
   }
   const qIndex = Math.floor(Math.random() * dataArray.length);
-  const q = dataArray[qIndex];
+  // 取出題目後隨機打亂 + 同步解析
+  const rawQ = dataArray[qIndex];
+  const q = shuffleQuestion(rawQ);
+
   const memeHtml = isMeme && q && q.emoji ? `<div style="font-size: 4rem; text-align: center; margin-bottom: 10px;">${htmlEscape(q.emoji)}</div>` : '';
   const optionsHtml = buildOptionsHtml(q, type, true);
   const questionText = htmlEscape(q.question || q.ancient || '');
@@ -95,7 +184,6 @@ function renderInfiniteQuiz(containerId, dataArray, type = 'normal', isMeme = fa
   attachOptionHandlers(container);
 }
 
-// Global answer checker (exposed on window so inline handlers or other modules can call it)
 window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation = '', type = 'normal', isInfinite = false, questionText = '') {
   try {
     const parent = btn.parentElement; if(!parent) return;
@@ -139,16 +227,12 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
   }
 };
 
-// Render entry
 export function renderQuizzes() {
-  try { // call the original renderQuizzes behavior but guarded
-    // Daily quizzes
+  try {
     renderDailyQuiz('quiz-container-1', allData.idiomsData, 'normal');
     renderDailyQuiz('quiz-container-2a', allData.grammarData, 'normal');
     renderDailyQuiz('quiz-container-2b', allData.typoData, 'normal');
-    // Infinite / other categories
     renderInfiniteQuiz('quiz-container-3', allData.memeData, 'normal', true);
-    // optional ones if present
     if (allData.ancientModernData) renderInfiniteQuiz('quiz-container-6', allData.ancientModernData, 'normal');
     if (allData.themeData) renderInfiniteQuiz('quiz-container-16', allData.themeData, 'suggested');
     if (allData.materialData) renderInfiniteQuiz('quiz-container-17', allData.materialData, 'suggested');
@@ -156,5 +240,4 @@ export function renderQuizzes() {
   } catch (e) { console.warn('renderQuizzes error', e); }
 }
 
-// Keep backward compatible default export (optional)
 export default { renderQuizzes };
