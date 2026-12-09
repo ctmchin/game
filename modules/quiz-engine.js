@@ -93,7 +93,7 @@ function getDaysSinceSept1() {
   let currentYear = now.getFullYear();
   if (now.getMonth() < 8) currentYear--;
   const sept1 = new Date(currentYear, 8, 1);
-  return Math.floor(Math.abs(now - sept1) / 8640000);
+  return Math.floor(Math.abs(now - sept1) / 86400000);
 }
 
 function htmlEscape(s = '') {
