@@ -24,6 +24,15 @@ function switchTab(tabId, event) {
         document.getElementById('sidebar-overlay').classList.remove('active');
     }
     
+    if (tabId === 'feature-8') {
+        if (window.initQuoteWall) window.initQuoteWall();
+    }
+    if (tabId === 'feature-10') {
+        if (window.initChainWall) window.initChainWall();
+    }
+    if (tabId === 'feature-11') {
+        if (window.initAiGallery) window.initAiGallery();
+    }
     if (tabId === 'feature-9') {
         if (window.initSandbox) window.initSandbox();
     }

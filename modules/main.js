@@ -11,6 +11,7 @@ import './match-game.js';        // <-- 古今譯配對
 import './boss-game.js';         // <-- 一詞多義打怪
 import './admin.js';             // <-- 教師後台：全校學生分數
 import './sandbox.js';           // <-- 修辭改寫沙盒
+import './walls.js';             // <-- 佳句提煉牆 / 文字接龍 / AI 魔法畫廳
 import './gacha.js';             // <-- 抽卡盲盒
 import './pet.js';               // <-- 靈獸進化圖鑑
 import './auth.js';          // <-- Auth is last, as it depends on the others
