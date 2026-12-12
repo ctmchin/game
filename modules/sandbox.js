@@ -163,7 +163,7 @@ function renderWall() {
   const liked = likedSet();
   const posts = [...localPosts(), ...state.posts];
   const notice = state.cloudOk ? '' :
-    '<p style="color:#d84315;">⚠️ 未能連接雲端作品牆，現只顯示本機作品。</p>';
+    `<p style="color:#d84315;">⚠️ 未能連接雲端作品牆，現只顯示本機作品。${window.__firebaseAuthError ? `（Firebase 登入失敗：${esc(window.__firebaseAuthError)}，請老師在 Firebase Console 啟用 Anonymous 登入）` : '（可能是 Firestore 安全規則未允許讀取 wall_9）'}</p>`;
   if (!posts.length) {
     wall.innerHTML = notice + '<p style="color:#888; text-align:center; padding:20px;">暫時未有同學作品，成為第一個吧！</p>';
     return;

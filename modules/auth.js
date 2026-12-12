@@ -190,13 +190,38 @@ async function handleLoginSuccess(user) {
     hydrateProfile(profile);
 }
 
-function checkManualLogin() {
+// Manual accounts (stu01, admin_ctm...) are not Firebase-authenticated,
+// so Firestore rules that require request.auth != null reject every cloud
+// read/write for them (score sync, walls, teacher dashboard). Give them an
+// anonymous Firebase session first; the game profile still uses the manual
+// uid as its document id. Requires Anonymous sign-in enabled in the
+// Firebase console (Authentication > Sign-in method).
+async function ensureFirebaseAuth() {
+    if (!auth) return false;
+    if (auth.currentUser) return true;
+    try {
+        await auth.signInAnonymously();
+        return true;
+    } catch (error) {
+        console.warn('anonymous Firebase sign-in failed:', error);
+        window.__firebaseAuthError = error && error.code ? error.code : String(error);
+        return false;
+    }
+}
+
+let manualLoginInProgress = false;
+async function checkManualLogin() {
+    if (manualLoginInProgress) return;
     try {
         const saved = sessionStorage.getItem('manualUser');
         if (!saved) return;
-        handleLoginSuccess(JSON.parse(saved));
+        manualLoginInProgress = true;
+        await ensureFirebaseAuth();
+        await handleLoginSuccess(JSON.parse(saved));
     } catch (error) {
         console.warn('manual session parse failed', error);
+    } finally {
+        manualLoginInProgress = false;
     }
 }
 
@@ -214,7 +239,7 @@ function loginWithGoogle() {
     });
 }
 
-function loginManually() {
+async function loginManually() {
     const username = document.getElementById('username-input').value.trim();
     const password = document.getElementById('password-input').value.trim();
 
@@ -226,7 +251,13 @@ function loginManually() {
             role: secureAccounts[username].role
         };
         sessionStorage.setItem('manualUser', JSON.stringify(userObj));
-        handleLoginSuccess(userObj);
+        manualLoginInProgress = true;
+        try {
+            await ensureFirebaseAuth();
+            await handleLoginSuccess(userObj);
+        } finally {
+            manualLoginInProgress = false;
+        }
     } else {
         alert('❌ 帳號或密碼錯誤！');
     }
@@ -293,7 +324,7 @@ window.loginWithGoogle = loginWithGoogle;
 window.logout = logout;
 
 auth.onAuthStateChanged((user) => {
-    if (user) {
+    if (user && !user.isAnonymous) {
         const email = (user.email || '').toLowerCase();
         const isTeacher = teacherEmails.has(email) || teacherEmails.has(user.uid || '');
         handleLoginSuccess({

@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// 中文互動宇宙 Firestore rules
+// Paste into Firebase Console > Firestore Database > Rules, and enable
+// Authentication > Sign-in method > Anonymous (manual stu01/admin_ctm
+// accounts sign in anonymously so request.auth is not null).
+//
+// Note: scores are client-managed in this app, so authenticated users can
+// write user documents. This matches the current design; it is not a
+// hardened anti-cheating setup.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isTeacher() {
+      return signedIn() && request.auth.token.email in [
+        'ctmlwsss@gmail.com',
+        'jimchanchin@gmail.com'
+      ];
+    }
+
+    // Student profiles: leaderboard + teacher dashboard read all,
+    // students save their own score/coins (manual accounts use their
+    // school id as the document id, not the anonymous auth uid).
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn();
+      allow delete: if isTeacher();
+    }
+
+    // Social walls: 佳句提煉牆 / 修辭改寫沙盒 / 文字接龍 / AI 畫廊
+    match /{wall}/{doc} {
+      allow read, create, update, delete: if signedIn()
+        && wall in ['wall_8', 'wall_9', 'wall_10', 'wall_11'];
+    }
+
+    match /redemptions/{doc} {
+      allow read, create: if signedIn();
+      allow update, delete: if isTeacher();
+    }
+
+    match /error_stats/{doc} {
+      allow read, create, update: if signedIn();
+      allow delete: if isTeacher();
+    }
+  }
+}
