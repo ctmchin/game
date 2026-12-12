@@ -1,5 +1,5 @@
 // data/match-pairs.js
-// 古今譯配對：400 組古今詞義配對（原在 script.js，抽出供配對遊戲模組使用）
+// 古今譯配對：500 組古今詞義配對（原在 script.js，抽出供配對遊戲模組使用）
 export const matchPairs = [
   { ancient: "走", modern: "跑" },
   { ancient: "妻子", modern: "妻子與兒女" },
@@ -401,4 +401,404 @@ export const matchPairs = [
   { ancient: "穀", modern: "糧食作物的總稱" },
   { ancient: "麥", modern: "麥子" },
   { ancient: "禾", modern: "稻穀" },
+  {
+    "ancient": "非常",
+    "modern": "意外的變故"
+  },
+  {
+    "ancient": "小康",
+    "modern": "稍得安樂"
+  },
+  {
+    "ancient": "規矩",
+    "modern": "圓規和方矩"
+  },
+  {
+    "ancient": "權衡",
+    "modern": "秤錘和秤桿"
+  },
+  {
+    "ancient": "矛盾",
+    "modern": "長矛和盾牌"
+  },
+  {
+    "ancient": "干戈",
+    "modern": "盾牌與戈"
+  },
+  {
+    "ancient": "關鍵",
+    "modern": "門閂和鎖鑰"
+  },
+  {
+    "ancient": "機關",
+    "modern": "巧妙裝置"
+  },
+  {
+    "ancient": "小說",
+    "modern": "街談巷議"
+  },
+  {
+    "ancient": "圖書",
+    "modern": "圖畫和書籍"
+  },
+  {
+    "ancient": "翡翠",
+    "modern": "翠鳥的羽毛"
+  },
+  {
+    "ancient": "河",
+    "modern": "黃河"
+  },
+  {
+    "ancient": "江",
+    "modern": "長江"
+  },
+  {
+    "ancient": "京師",
+    "modern": "國都"
+  },
+  {
+    "ancient": "社稷",
+    "modern": "國家政權"
+  },
+  {
+    "ancient": "江山",
+    "modern": "國家疆土"
+  },
+  {
+    "ancient": "四海",
+    "modern": "天下各處"
+  },
+  {
+    "ancient": "九州",
+    "modern": "整個中國"
+  },
+  {
+    "ancient": "海內",
+    "modern": "國境之內"
+  },
+  {
+    "ancient": "骨肉",
+    "modern": "至親家人"
+  },
+  {
+    "ancient": "心腹",
+    "modern": "親信的人"
+  },
+  {
+    "ancient": "耳目",
+    "modern": "探聽消息的人"
+  },
+  {
+    "ancient": "手足",
+    "modern": "兄弟"
+  },
+  {
+    "ancient": "肝膽",
+    "modern": "真誠的心意"
+  },
+  {
+    "ancient": "眉目",
+    "modern": "事情的頭緒"
+  },
+  {
+    "ancient": "市井",
+    "modern": "市場街巷"
+  },
+  {
+    "ancient": "六畜",
+    "modern": "馬牛羊雞犬豬"
+  },
+  {
+    "ancient": "五穀",
+    "modern": "稻黍稷麥豆"
+  },
+  {
+    "ancient": "四時",
+    "modern": "春夏秋冬"
+  },
+  {
+    "ancient": "五行",
+    "modern": "金木水火土"
+  },
+  {
+    "ancient": "陰陽",
+    "modern": "陰氣與陽氣"
+  },
+  {
+    "ancient": "長短",
+    "modern": "長處與短處"
+  },
+  {
+    "ancient": "秀才",
+    "modern": "優秀的人才"
+  },
+  {
+    "ancient": "處士",
+    "modern": "隱居不仕者"
+  },
+  {
+    "ancient": "處女",
+    "modern": "未出嫁的女子"
+  },
+  {
+    "ancient": "庶民",
+    "modern": "普通百姓"
+  },
+  {
+    "ancient": "黎民",
+    "modern": "百姓大眾"
+  },
+  {
+    "ancient": "蒼生",
+    "modern": "天下百姓"
+  },
+  {
+    "ancient": "先人",
+    "modern": "祖先"
+  },
+  {
+    "ancient": "後人",
+    "modern": "後代子孫"
+  },
+  {
+    "ancient": "嫡子",
+    "modern": "正妻所生之子"
+  },
+  {
+    "ancient": "庶子",
+    "modern": "妾所生之子"
+  },
+  {
+    "ancient": "嗣子",
+    "modern": "繼承人"
+  },
+  {
+    "ancient": "佳人",
+    "modern": "美女"
+  },
+  {
+    "ancient": "聖人",
+    "modern": "德行最高者"
+  },
+  {
+    "ancient": "賢人",
+    "modern": "有德才的人"
+  },
+  {
+    "ancient": "志士",
+    "modern": "有志向的人"
+  },
+  {
+    "ancient": "書生",
+    "modern": "讀書人"
+  },
+  {
+    "ancient": "儒生",
+    "modern": "讀儒家書的人"
+  },
+  {
+    "ancient": "朝野",
+    "modern": "朝廷與民間"
+  },
+  {
+    "ancient": "出仕",
+    "modern": "出來做官"
+  },
+  {
+    "ancient": "致仕",
+    "modern": "辭官退休"
+  },
+  {
+    "ancient": "歸隱",
+    "modern": "辭官隱居"
+  },
+  {
+    "ancient": "放逐",
+    "modern": "流放遠方"
+  },
+  {
+    "ancient": "王法",
+    "modern": "國家法律"
+  },
+  {
+    "ancient": "刑法",
+    "modern": "刑罰的法律"
+  },
+  {
+    "ancient": "倉廩",
+    "modern": "糧倉"
+  },
+  {
+    "ancient": "府庫",
+    "modern": "財物庫房"
+  },
+  {
+    "ancient": "兵車",
+    "modern": "作戰的車輛"
+  },
+  {
+    "ancient": "甲冑",
+    "modern": "鎧甲與頭盔"
+  },
+  {
+    "ancient": "玉帛",
+    "modern": "玉器和絲帛"
+  },
+  {
+    "ancient": "璞玉",
+    "modern": "未雕琢的玉"
+  },
+  {
+    "ancient": "琴瑟",
+    "modern": "夫妻和美"
+  },
+  {
+    "ancient": "五經",
+    "modern": "詩書禮易春秋"
+  },
+  {
+    "ancient": "六藝",
+    "modern": "禮樂射御書數"
+  },
+  {
+    "ancient": "諸子百家",
+    "modern": "各學派學者"
+  },
+  {
+    "ancient": "典籍",
+    "modern": "重要書籍"
+  },
+  {
+    "ancient": "酒肆",
+    "modern": "賣酒的店舖"
+  },
+  {
+    "ancient": "客棧",
+    "modern": "旅客住宿店"
+  },
+  {
+    "ancient": "宗廟",
+    "modern": "祖先的廟宇"
+  },
+  {
+    "ancient": "香火",
+    "modern": "祭祀的煙火"
+  },
+  {
+    "ancient": "天下",
+    "modern": "全國範圍"
+  },
+  {
+    "ancient": "中原",
+    "modern": "黃河中下游地區"
+  },
+  {
+    "ancient": "塞外",
+    "modern": "邊塞以外地區"
+  },
+  {
+    "ancient": "朝廷",
+    "modern": "君主的朝堂"
+  },
+  {
+    "ancient": "隱士",
+    "modern": "隱居的人"
+  },
+  {
+    "ancient": "仁人",
+    "modern": "有仁德的人"
+  },
+  {
+    "ancient": "義士",
+    "modern": "仗義之人"
+  },
+  {
+    "ancient": "勇士",
+    "modern": "勇敢的戰士"
+  },
+  {
+    "ancient": "武士",
+    "modern": "習武之人"
+  },
+  {
+    "ancient": "文士",
+    "modern": "讀書寫作之人"
+  },
+  {
+    "ancient": "仕途",
+    "modern": "做官的道路"
+  },
+  {
+    "ancient": "門第",
+    "modern": "家族地位"
+  },
+  {
+    "ancient": "準繩",
+    "modern": "衡量平直的工具"
+  },
+  {
+    "ancient": "喉舌",
+    "modern": "代言發聲者"
+  },
+  {
+    "ancient": "同學",
+    "modern": "同師學習的人"
+  },
+  {
+    "ancient": "知音",
+    "modern": "深知己心的人"
+  },
+  {
+    "ancient": "故交",
+    "modern": "老朋友"
+  },
+  {
+    "ancient": "親戚",
+    "modern": "至親之人"
+  },
+  {
+    "ancient": "拙荊",
+    "modern": "謙稱妻子"
+  },
+  {
+    "ancient": "令尊",
+    "modern": "對方的父親"
+  },
+  {
+    "ancient": "令堂",
+    "modern": "對方的母親"
+  },
+  {
+    "ancient": "家父",
+    "modern": "謙稱父親"
+  },
+  {
+    "ancient": "狀元",
+    "modern": "殿試第一名"
+  },
+  {
+    "ancient": "進士",
+    "modern": "科舉及第者"
+  },
+  {
+    "ancient": "舉人",
+    "modern": "鄉試中式者"
+  },
+  {
+    "ancient": "官府",
+    "modern": "政府衙門"
+  },
+  {
+    "ancient": "太守",
+    "modern": "一郡的長官"
+  },
+  {
+    "ancient": "幕僚",
+    "modern": "長官的助手"
+  },
+  {
+    "ancient": "門客",
+    "modern": "寄食的賓客"
+  }
 ];
