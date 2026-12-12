@@ -18,6 +18,7 @@ import './poetry.js';           // <-- 每日一詩 / 文學常識卡
 import './translation.js';      // <-- 文言句譯擂台
 import './article-quiz.js';     // <-- 閱讀理解挑戰
 import './review.js';           // <-- 錯題重溫（間隔重複）               // <-- 靈獸進化圖鑑
+import './quotes.js';        // <-- 名人名言
 import './home.js';          // <-- 首頁（登入預設畫面）
 import './auth.js';          // <-- Auth is last, as it depends on the others
 
