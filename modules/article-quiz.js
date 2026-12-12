@@ -1,6 +1,6 @@
 // ========================================================
 // MODULE: article-quiz.js （閱讀理解挑戰）
-// 147 篇散文，每篇 4 題：主旨／寫作手法／細節或推論／詞義語境。
+// 171 篇散文，每篇 4 題：主旨／寫作手法／細節或推論／詞義語境。
 // 答題時只顯示正文，在完成後才揭示，
 // 避免賞析直接洩露主旨與手法答案。
 // 積分：每位用戶每篇首次完成才計分（每答對一題 +10），
@@ -12,12 +12,14 @@ import { articleQuestions_part1} from '../data/article-questions-part1.js';
 import { articleQuestions_part2} from '../data/article-questions-part2.js';
 import { articleQuestions_part3} from '../data/article-questions-part3.js';
 import { articleQuestions_part4} from '../data/article-questions-part4.js';
+import { articleQuestions_part5} from '../data/article-questions-part5.js';
 
 const QUESTIONS = {
 ...articleQuestions_part1,
 ...articleQuestions_part2,
 ...articleQuestions_part3,
-...articleQuestions_part4
+...articleQuestions_part4,
+...articleQuestions_part5
 };
 
 const POINTS_PER_CORRECT = 10;
