@@ -87,3 +87,14 @@ body { background-color: #f4f7f6; color: #333; -webkit-user-select: text; user-s
 .reading-progress { color: #1976d2; font-weight: bold; margin-bottom: 15px; }
 .passage-text { background: #fffdf0; border-left: 4px solid #1976d2; border-radius: 4px; padding: 20px 25px; margin-bottom: 25px; font-size: 1.2rem; line-height: 2; letter-spacing: 0.5px; }
 .passage-text p + p { margin-top: 15px; }
+
+/* 古今譯配對 */
+.match-board { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.match-column { display: flex; flex-direction: column; gap: 10px; }
+.match-column h4 { color: #1976d2; text-align: center; margin-bottom: 5px; }
+.btn-match { padding: 13px 10px; border: 2px solid #e0e0e0; background: white; border-radius: 8px; font-size: 1.1rem; cursor: pointer; text-align: center; line-height: 1.4; transition: 0.2s; }
+.btn-match:hover:not(:disabled) { border-color: #00bcd4; background: #f0f8ff; }
+.btn-match.selected { border-color: #1976d2; background: #e3f2fd; font-weight: bold; }
+.btn-match.matched { background: #d4edda; border-color: #28a745; color: #155724; cursor: default; opacity: 0.85; }
+.btn-match.wrong { background: #f8d7da; border-color: #dc3545; }
+@media (max-width: 768px) { .match-board { gap: 10px; } .btn-match { font-size: 1rem; padding: 11px 6px; } }

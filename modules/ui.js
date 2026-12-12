@@ -24,6 +24,9 @@ function switchTab(tabId, event) {
         document.getElementById('sidebar-overlay').classList.remove('active');
     }
     
+    if (tabId === 'feature-4') {
+        if (window.initMatchGame) window.initMatchGame();
+    }
     if (tabId === 'feature-reading') {
         // We will call this properly later
         if (window.startReadingTimer) window.startReadingTimer();
