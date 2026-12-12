@@ -137,7 +137,7 @@
                     <h2 id="reading-title" style="color: #1976d2; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">正在載入文章標題...</h2>
                     <div id="reading-text" style="font-size: 1.15rem; line-height: 1.8; color: #333; margin-bottom: 30px; letter-spacing: 0.5px;">正在載入文章內容...</div>
                     <div style="display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap;">
-                        <button id="btn-claim-reading" class="btn-primary" style="flex: 1; padding: 12px; font-weight: bold; background-color: #ccc; cursor: not-allowed;" disabled onclick="claimReadingReward()">
+                        <button id="btn-claim-reading" class="btn-primary" style="flex: 1; padding: 12px; font-weight: bold; background-color: #ccc; cursor: not-allowed;" disabled onclick="claimReadingPoints()">
                             ⏳ 閱讀 30 秒後領取
                         </button>
                         <button class="btn-secondary" style="padding: 12px 25px;" onclick="nextArticle()">下一篇 ➔</button>
@@ -172,6 +172,5 @@
     <script src="script.js"></script>
     <script src="script-patch.js"></script>
     <script type="module" src="modules/main.js"></script>
-    <script type="module" src="data/articles.js"></script>
 </body>
 </html>
