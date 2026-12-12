@@ -118,7 +118,9 @@ if (correct) state.bossHp--;
 else {
 state.hearts--; state.mistakes++;
 const q = state.questions[state.qIndex];
-recordWrongAnswer(`一詞多義打怪「${state.boss.word}」：${String(q.sentence || '').replace(/[【】]/g, '')}`);
+const statsQuestion = `一詞多義打怪「${state.boss.word}」：${String(q.sentence || '').replace(/[【】]/g, '')}`;
+if (typeof window.recordReviewWrong === 'function') window.recordReviewWrong({question: statsQuestion, options: q.options, correctIndex: q.correctIndex, explanation: q.explanation, source: '一詞多義打怪', context: `紅字的「${state.boss.word}」是甚麼意思？`});
+else recordWrongAnswer(statsQuestion);
 }
 
 el.querySelectorAll('.btn-option').forEach(b => {

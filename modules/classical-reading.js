@@ -123,7 +123,9 @@ function answer(clicked, btn) {
     if (typeof window.addPoints === 'function') window.addPoints(LEVELS[state.level].points);
   } else {
     const q = state.passage.questions[state.qIndex];
-    recordWrongAnswer(`閱讀地圖《${state.passage.title}》：${q.question || ''}`);
+    const statsQuestion = `閱讀地圖《${state.passage.title}》：${q.question || ''}`;
+    if (typeof window.recordReviewWrong === 'function') window.recordReviewWrong({question: statsQuestion, options: q.options, correctIndex: q.correctIndex, explanation: q.explanation, source: '閱讀地圖', context: state.passage.text});
+    else recordWrongAnswer(statsQuestion);
   }
   el.querySelectorAll('.btn-option').forEach(b => {
     b.disabled = true;
