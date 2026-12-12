@@ -107,6 +107,13 @@ function hydrateProfile(profile) {
     if (typeof window.renderQuizzes === 'function') {
         window.renderQuizzes();
     }
+    // 登入後預設顯示首頁，避免主畫面一片空白令學生不知所措。
+    if (typeof window.switchTab === 'function') {
+        window.switchTab('feature-home');
+    } else {
+        document.querySelectorAll('.module').forEach(mod => mod.classList.toggle('active', mod.id === 'feature-home'));
+        if (typeof window.initHome === 'function') window.initHome();
+    }
 }
 
 async function ensureUserProfile(userInput) {

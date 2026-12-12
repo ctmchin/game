@@ -52,6 +52,7 @@
             </div>
 
             <ul class="nav-links">
+                <li><a href="#" class="active" onclick="switchTab('feature-home', event)">🏠 首頁</a></li>
                 <li id="admin-menu" class="hidden"><a href="#" style="background:#fff3e0; color:#d84315; font-weight:bold; border-left:4px solid #ff9800;" onclick="switchTab('feature-admin', event)">👑 教師後台</a></li>
                 <li class="nav-title">一、每日挑戰</li>
                 <li><a href="#" onclick="switchTab('feature-1', event)">成語大挑戰</a></li>
@@ -79,7 +80,7 @@
                 <li><a href="#" onclick="switchTab('feature-11', event)">AI 魔法畫廳</a></li>
 
                 <li class="nav-title">五、閱讀與工具</li>
-                <li><a href="#" class="active" onclick="switchTab('feature-reading', event)">📖 散文閱讀</a></li>
+                <li><a href="#" onclick="switchTab('feature-reading', event)">📖 散文閱讀</a></li>
                 <li><a href="#" onclick="switchTab('feature-19', event)">📚 閱讀理解挑戰</a></li>
                 <li><a href="#" onclick="switchTab('feature-20', event)">🔁 錯題重溫</a></li>
                 <li><a href="#" onclick="switchTab('feature-15', event)">📝 專屬備忘錄</a></li>
@@ -93,6 +94,8 @@
 
         <main class="content">
             <div class="mobile-header"><button class="mobile-menu-btn" onclick="toggleSidebar()">☰ 選單</button><h3 class="mobile-title">中文宇宙</h3></div>
+
+            <section id="feature-home" class="module active"><h2>🏠 首頁</h2><div class="card"><div id="home-container"></div></div></section>
 
             <section id="feature-admin" class="module hidden">
                 <h2>👑 老師管理後台</h2>

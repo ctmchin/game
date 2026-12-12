@@ -17,13 +17,19 @@ function switchTab(tabId, event) {
     
     const target = document.getElementById(tabId);
     if (target) target.classList.add('active');
-    if (event) event.target.classList.add('active');
+    if (event && event.target) event.target.classList.add('active');
+    else document.querySelectorAll('.nav-links a').forEach(link => {
+        if ((link.getAttribute('onclick') || '').includes("'" + tabId + "'")) link.classList.add('active');
+    });
     
     if (window.innerWidth <= 768) {
         document.querySelector('.sidebar').classList.remove('open');
         document.getElementById('sidebar-overlay').classList.remove('active');
     }
     
+    if (tabId === 'feature-home') {
+        if (window.initHome) window.initHome();
+    }
     if (tabId === 'feature-8') {
         if (window.initQuoteWall) window.initQuoteWall();
     }
