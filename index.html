@@ -99,7 +99,12 @@
                     <div style="background: #ffebee; padding: 15px; border-radius: 8px; margin-bottom: 30px;"><ul id="admin-error-log" style="padding-left: 20px; line-height: 1.8;">載入中...</ul></div>
                     <h3 style="color: #1976d2; margin-bottom: 15px;">📜 卡牌兌換核銷紀錄</h3>
                     <div style="background: #f0f8ff; padding: 15px; border-radius: 8px; max-height: 200px; overflow-y: auto; margin-bottom: 30px;" id="admin-redemption-log">載入中...</div>
-                    <h3 style="color: #2e7d32; margin-bottom: 15px;">👥 全校學生狀態表</h3>
+                    <h3 style="color: #2e7d32; margin-bottom: 15px;">👥 全校學生狀態表（即時更新，按總積分排名）</h3>
+                    <p id="admin-score-summary" style="margin-bottom: 12px; color: #555;">載入中...</p>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+                        <input id="admin-search" type="text" placeholder="🔍 搜尋學生姓名 / 帳號" style="flex: 1; min-width: 200px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem;">
+                        <button id="admin-export" class="btn-primary" style="padding: 10px 20px;">⬇️ 匯出 CSV</button>
+                    </div>
                     <div style="overflow-x: auto;"><table class="leaderboard" id="admin-users-table"><tr><th>學生姓名</th><th>帳號</th><th>本週積分</th><th>總積分</th><th>金幣</th><th>最後登入</th></tr></table></div>
                 </div>
             </section>
@@ -166,6 +171,7 @@
                 </div>
             </section>
 
+            <section id="feature-14" class="module"><h2>🏆 榮譽排行榜</h2><div class="card"><div style="overflow-x: auto;"><table class="leaderboard" id="global-leaderboard"><tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr></table></div></div></section>
             <section id="feature-12" class="module">
                 <h2>🐉 靈獸進化圖鑑 (100 級系統)</h2>
                 <div class="card" style="text-align:center;">

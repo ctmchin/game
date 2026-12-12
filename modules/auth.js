@@ -86,6 +86,15 @@ function hydrateProfile(profile) {
     if (loginScreen) loginScreen.classList.add('hidden');
     if (dashboard) dashboard.classList.remove('hidden');
 
+    // Teacher accounts get the admin menu + section (both start hidden,
+    // and switchTab only toggles .active, so hidden must be removed here).
+    if (window.currentUser.role === 'teacher') {
+        const adminMenu = document.getElementById('admin-menu');
+        const adminSection = document.getElementById('feature-admin');
+        if (adminMenu) adminMenu.classList.remove('hidden');
+        if (adminSection) adminSection.classList.remove('hidden');
+    }
+
     if (typeof window.updateScoreUI === 'function') {
         window.updateScoreUI();
     }

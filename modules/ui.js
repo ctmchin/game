@@ -24,6 +24,12 @@ function switchTab(tabId, event) {
         document.getElementById('sidebar-overlay').classList.remove('active');
     }
     
+    if (tabId === 'feature-admin') {
+        if (window.loadAdminDashboard) window.loadAdminDashboard();
+    }
+    if (tabId === 'feature-14') {
+        if (window.loadLeaderboard) window.loadLeaderboard();
+    }
     if (tabId === 'feature-5') {
         if (window.initBossGame) window.initBossGame();
     }
