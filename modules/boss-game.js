@@ -50,7 +50,9 @@ const boss = BOSSES[index];
 if (!boss) return;
 state = {
 boss,
-questions: shuffle(boss.questions).slice(0, BOSS_HP),
+// 題池用全部題目：只抽 5 題時，混合答對答錯會在第 5 題後
+// 既未擊敗 Boss 又未扣完心，下一題不存在而卡死。
+questions: shuffle(boss.questions),
 qIndex: 0,
 bossHp: BOSS_HP,
 hearts: PLAYER_HEARTS,
@@ -153,12 +155,20 @@ ${correct? '⚔️ 攻擊成功！Boss -1 血': `💥 被反擊了！正確答�
 feedback.querySelector('#boss-next').addEventListener('click', () => {
 if (won) renderResult(true);
 else if (lost) renderResult(false);
-else { state.qIndex++; renderQuestion();}
+else {
+state.qIndex++;
+if (state.qIndex >= state.questions.length) {
+// 題池用完仍未分勝負：重新洗牌再戰，避免卡死
+state.questions = shuffle(state.boss.questions);
+state.qIndex = 0;
+}
+renderQuestion();
+}
 });
 }
 
 function renderResult(won) {
-const el = container(); if (!el ||!state) return;
+const el = container(); if (!el ||!state || state.finished) return;
 state.finished = true;
 const points = won? Math.max(20, 50 - state.mistakes * 10): 0;
 if (won && typeof window.addPoints === 'function') window.addPoints(points);

@@ -237,7 +237,7 @@ function renderInfiniteQuiz(containerId, dataArray, type = 'normal', isMeme = fa
   const q = shuffleQuestion(rawQ);
 
   const memeHtml = isMeme && q && q.emoji ? `<div style="font-size: 4rem; text-align: center; margin-bottom: 10px;">${htmlEscape(q.emoji)}</div>` : '';
-  const optionsHtml = buildOptionsHtml(q, type, true);
+  const optionsHtml = buildOptionsHtml(q, type, true, containerId);
   const questionText = htmlEscape(q.question || q.ancient || '');
   container.innerHTML = `<div class="card" style="margin-bottom:20px;">${memeHtml}<p class="question">${questionText}</p><div class="options">${optionsHtml}</div><div class="feedback hidden"></div></div>`;
   attachOptionHandlers(container);
@@ -252,7 +252,8 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
     if (feedback) feedback.classList.remove('hidden');
 
     const labelText = (type === 'suggested') ? '💡 建議答案' : '✅ 正確答案';
-    const nextBtnHtml = isInfinite ? `<br><br><button class="btn-primary" onclick="window.renderQuizzes()">做下一題 ➔</button>` : `<br><br><div style="padding:15px; background:#e3f2fd; color:#0d47a1; border-radius:8px; display:inline-block;">✅ 今日已完成，明天再來挑戰！</div>`;
+    const nextContainer = btn.getAttribute('data-container') || '';
+    const nextBtnHtml = isInfinite ? `<br><br><button class="btn-primary" onclick="window.renderNextQuiz('${nextContainer}')">做下一題 ➔</button>` : `<br><br><div style="padding:15px; background:#e3f2fd; color:#0d47a1; border-radius:8px; display:inline-block;">✅ 今日已完成，明天再來挑戰！</div>`;
 
     // 每日一題：先記錄完成，先到先得；今日已答過就不再派分
     // （防刷新重答、連按）。無限模式不受影響。
@@ -303,17 +304,35 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
   }
 };
 
+const INFINITE_BANKS = {
+  'quiz-container-3': () => [allData.memeData, 'normal', true],
+  'quiz-container-6': () => [allData.ancientModernData, 'normal', false],
+  'quiz-container-16': () => [allData.themeData, 'suggested', false],
+  'quiz-container-17': () => [allData.materialData, 'suggested', false],
+  'quiz-container-18': () => [allData.logicData, 'suggested', false]
+};
+// 下一題只重繪自己所屬容器：以前按下一題會重繪全部 8 個
+// 容器並共用一個 try/catch，任何一題資料出錯都會凍結
+// 排在後面的版區，令下一題按鈕看似無反應。
+export function renderNextQuiz(containerId) {
+  const make = INFINITE_BANKS[containerId];
+  if (!make) { renderQuizzes(); return; }
+  const [data, type, isMeme] = make();
+  if (data) renderInfiniteQuiz(containerId, data, type, isMeme);
+}
+if (typeof window !== 'undefined') window.renderNextQuiz = renderNextQuiz;
+
 export function renderQuizzes() {
-  try {
-    renderDailyQuiz('quiz-container-1', allData.idiomsData, 'normal');
-    renderDailyQuiz('quiz-container-2a', allData.grammarData, 'normal');
-    renderDailyQuiz('quiz-container-2b', allData.typoData, 'normal');
-    renderInfiniteQuiz('quiz-container-3', allData.memeData, 'normal', true);
-    if (allData.ancientModernData) renderInfiniteQuiz('quiz-container-6', allData.ancientModernData, 'normal');
-    if (allData.themeData) renderInfiniteQuiz('quiz-container-16', allData.themeData, 'suggested');
-    if (allData.materialData) renderInfiniteQuiz('quiz-container-17', allData.materialData, 'suggested');
-    if (allData.logicData) renderInfiniteQuiz('quiz-container-18', allData.logicData, 'suggested');
-  } catch (e) { console.warn('renderQuizzes error', e); }
+  const jobs = [
+    () => renderDailyQuiz('quiz-container-1', allData.idiomsData, 'normal'),
+    () => renderDailyQuiz('quiz-container-2a', allData.grammarData, 'normal'),
+    () => renderDailyQuiz('quiz-container-2b', allData.typoData, 'normal'),
+    ...Object.keys(INFINITE_BANKS).map(id => () => renderNextQuiz(id))
+  ];
+  // 每個容器獨立 try/catch：一區出錯不拖累其他版區
+  jobs.forEach(job => {
+    try { job(); } catch (e) { console.warn('renderQuizzes error', e); }
+  });
 }
 
 export default { renderQuizzes };
