@@ -103,6 +103,15 @@ function htmlEscape(s = '') {
     .replace(/'/g, '&#39;');
 }
 
+// 解析原文含有 <b>、<br> 和換行，顯示時要還原成真正的排版，
+// 不要把標籤原字顯示給學生；其他 HTML 一律跳脫，避免注入。
+function formatExplanationHtml(s = '') {
+  return htmlEscape(s)
+    .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+    .replace(/&lt;(\/?)(b|strong|i|em|u)&gt;/gi, '<$1$2>')
+    .replace(/\r?\n/g, '<br>');
+}
+
 function encodeAttr(s = '') {
   return encodeURIComponent(String(s));
 }
@@ -208,7 +217,7 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
       btn.style.borderColor = '#28a745';
       if (feedback) {
         feedback.className = 'feedback success';
-        feedback.innerHTML = `🎉 選擇極佳！<br><br>💡 解析：${htmlEscape(explanation)}<br><br>🌟 獲得 20 積分/金幣！${nextBtnHtml}`;
+        feedback.innerHTML = `🎉 選擇極佳！<br><br>💡 解析：${formatExplanationHtml(explanation)}<br><br>🌟 獲得 20 積分/金幣！${nextBtnHtml}`;
       }
       if (typeof window.addPoints === 'function') window.addPoints(20);
     } else {
@@ -222,7 +231,7 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
       }
       if (feedback) {
         feedback.className = 'feedback error';
-        feedback.innerHTML = `❌ 稍嫌遜色！${labelText}是 <strong>${String.fromCharCode(65 + Number(correctIndex))}</strong>。<br><br>💡 解析：${htmlEscape(explanation)}${nextBtnHtml}`;
+        feedback.innerHTML = `❌ 稍嫌遜色！${labelText}是 <strong>${String.fromCharCode(65 + Number(correctIndex))}</strong>。<br><br>💡 解析：${formatExplanationHtml(explanation)}${nextBtnHtml}`;
       }
     }
 
