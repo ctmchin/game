@@ -575,14 +575,7 @@ const readingQuestions = {
     2: [ { q: "為何錢放葫蘆口？", opts: ["A. 炫耀", "B. 展示技術", "C. 洗錢"], correct: 1, exp: "證明熟能生巧。" }, { q: "陳堯咨對賣油翁的態度發生了什麼變化？", opts: ["A. 驕傲 -> 憤怒 -> 佩服", "B. 佩服 -> 憤怒 -> 鄙視", "C. 驕傲 -> 憤怒 -> 笑著打發"], correct: 2, exp: "最後是笑著把他打發走。" }, { q: "本文主要說明的道理是？", opts: ["A. 驕兵必敗", "B. 熟能生巧", "C. 尊老愛幼"], correct: 1, exp: "無他，但手熟爾。" } ],
     3: [ { q: "【對/錯/無從判斷】賣油翁崇拜陳堯咨？", opts: ["A. 對", "B. 錯", "C. 無從判斷"], correct: 1, exp: "他只覺得是手熟。" }, { q: "【對/錯/無從判斷】陳堯咨射箭百發百中。", opts: ["A. 對", "B. 錯", "C. 無從判斷"], correct: 1, exp: "錯誤。是十中八九。" }, { q: "【對/錯/無從判斷】賣油翁以前也練過射箭。", opts: ["A. 對", "B. 錯", "C. 無從判斷"], correct: 2, exp: "無從判斷。文中未提及。" } ]
 }; 
-function loadReadingQuiz(level) { 
-    const container = document.getElementById('reading-quiz-container'); 
-    const qArray = readingQuestions[level];
-    const q = qArray[Math.floor(Math.random() * qArray.length)]; // 隨機抽一題
-    const points = level === 1 ? 10 : (level === 2 ? 15 : 20);
-    const lvName = level === 1 ? "🌱 基礎" : (level === 2 ? "🌲 進階" : "🔥 挑戰");
-    container.innerHTML = `<div style="background: #fff; padding: 20px; border-radius: 8px; border: 2px solid #1976d2;"><p style="color: #1976d2; font-weight: bold; margin-bottom: 10px;">${lvName} (+${points}分)</p><p class="question">${q.q}</p><div class="options">${q.opts.map((opt, i) => `<button class="btn-option" style="padding: 10px;" onclick="checkReadingAnswer(this, ${i}, ${q.correct}, '${q.exp}', ${points})">${opt}</button>`).join('')}</div><div class="reading-feedback hidden" style="margin-top:15px; font-weight:bold;"></div></div>`; 
-} 
+ 
 function checkReadingAnswer(btn, clicked, correct, exp, points) { const parent = btn.parentElement; const feedback = parent.nextElementSibling; parent.querySelectorAll('.btn-option').forEach(b => b.disabled = true); feedback.classList.remove('hidden'); if(clicked === correct) { btn.style.backgroundColor = '#d4edda'; btn.style.borderColor = '#28a745'; feedback.style.color = '#155724'; feedback.innerHTML = `🎉 答對！解析：${exp} (+${points}分)`; addPoints(points); } else { btn.style.backgroundColor = '#f8d7da'; btn.style.borderColor = '#dc3545'; feedback.style.color = '#721c24'; feedback.innerHTML = `❌ 答錯！解析：${exp}`; } }
 
 // ========================================================
@@ -597,8 +590,10 @@ function setupSandbox() {
 
 let socialData = { 8: [], 9: [], 10: [], 11: [] };
 
+var socialSubscribed = false;
 function loadSocialDataFromCloud() {
-    if(!db) return;
+    if(!db || socialSubscribed) return;
+    socialSubscribed = true;
     ['8', '9', '10', '11'].forEach(id => {
         db.collection('wall_' + id).orderBy('timestampMs', id === '10' ? 'asc' : 'desc').limit(50).onSnapshot((snapshot) => {
             socialData[id] = [];
@@ -647,23 +642,6 @@ function renderSocial() {
     }
 }
 
-function submitSandbox() {
-    if(!currentUser) return alert("請先登入！"); 
-    const input = document.getElementById('input-9'); const text = input.value.trim(); if(text === "") return alert("請輸入內容！"); 
-    document.getElementById('sandbox-lock').classList.add('hidden'); document.getElementById('wall-9').classList.remove('hidden');
-    const displayName = currentUser.role === 'teacher' ? `👑 ${currentUser.displayName}` : currentUser.displayName;
-    const newPost = { name: displayName, nameEmoji: equippedEmoji, authorUid: currentUser.uid, text: text, likes: 0, teacherLiked: false, timestampMs: Date.now() };
-    if(db) { db.collection('wall_9').add(newPost).then(() => { input.value = ""; addPoints(15); alert(`🎉 成功解鎖觀摩區！`); }); }
-}
-
-function submitSocial(id) {
-    if(!currentUser) return alert("請先登入！"); 
-    const input = document.getElementById('input-' + id); const text = input.value.trim(); if(text === "") return alert("請輸入內容！"); 
-    const displayName = currentUser.role === 'teacher' ? `👑 ${currentUser.displayName}` : currentUser.displayName;
-    const newPost = { name: displayName, nameEmoji: equippedEmoji, authorUid: currentUser.uid, text: text, likes: 0, teacherLiked: false, timestampMs: Date.now() };
-    if(db) { db.collection('wall_' + id).add(newPost).then(() => { input.value = ""; addPoints(20); alert(`🎉 發佈成功！`); }); }
-}
-
 function editPost(id, docId, oldText) { const newText = prompt("修改留言 (5分鐘內)：", oldText); if(newText && newText.trim() !== "" && newText !== oldText) { if(db) db.collection('wall_' + id).doc(docId).update({ text: newText.trim() }); } }
 function deletePost(id, docId) { if(confirm("確定刪除嗎？")) { if(db) db.collection('wall_' + id).doc(docId).delete(); } }
 function likePost(id, docId, authorUid, currentLikes) { 
@@ -675,19 +653,6 @@ function likePost(id, docId, authorUid, currentLikes) {
 
 // 🌟 真實 AI 畫圖 (與分享至畫廊) 🌟
 let lastAiText = ""; let lastAiUrl = "";
-function generateRealAI() { 
-    if(!deductCoins(100)) return alert("金幣不足 100 枚！"); 
-    const input = document.getElementById('ai-input').value.trim(); 
-    if(!input) return alert("請輸入文字！"); 
-    const res = document.getElementById('ai-result'); 
-    res.classList.remove('hidden'); res.className = 'feedback info'; res.innerHTML = "⏳ 魔法施展中，AI 正在繪製您的想像..."; 
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(input)}?width=512&height=512&nologo=true`;
-    lastAiText = input; lastAiUrl = url;
-    setTimeout(() => { 
-        res.className = 'feedback success'; 
-        res.innerHTML = `🎨 生成成功！<br><img src="${url}" style="width:100%; max-width:300px; border-radius:8px; margin-top:15px; box-shadow:0 4px 10px rgba(0,0,0,0.2);"/><br><button class="btn-primary" style="margin-top:15px; background:#4caf50;" onclick="shareToAIGallery()">將作品公開分享至畫廊</button>`; 
-    }, 1500); 
-}
 function shareToAIGallery() {
     if(!currentUser || !db || !lastAiUrl) return;
     const displayName = currentUser.role === 'teacher' ? `👑 ${currentUser.displayName}` : currentUser.displayName;
@@ -800,8 +765,12 @@ function renderInventory() {
 function equipEmoji(emojiToEquip) { equippedEmoji = (equippedEmoji === emojiToEquip) ? "" : emojiToEquip; if(db && currentUser.role !== 'teacher') db.collection('users').doc(currentUser.uid).update({ equippedEmoji: equippedEmoji }); updateScoreUI(); renderInventory(); alert(equippedEmoji ? `✅ 已裝備稱號：${equippedEmoji}` : `✅ 已卸下稱號`); }
 function redeemItem(index, itemName) { if(confirm(`⚠️ 請在老師面前按下確認！\n\n確定現在兌換\n${itemName} 嗎？`)) { userItems.splice(index, 1); if(db && currentUser.role !== 'teacher') db.collection('users').doc(currentUser.uid).update({ items: userItems }); if(db) db.collection('redemptions').add({ name: currentUser.displayName, item: itemName, timeMs: Date.now(), time: new Date().toLocaleString() }); alert("✅ 兌換成功！已發送紀錄至老師後台。"); renderInventory(); } }
 
+function escapeHtmlLegacy(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+var leaderboardSubscribed = false;
 function loadLeaderboard() {
-    if(!db) return;
+    if(!db || leaderboardSubscribed) return;
+    leaderboardSubscribed = true;
     db.collection('users').where('role', '==', 'student').orderBy('weeklyScore', 'desc').limit(50).onSnapshot((snapshot) => {
         const table = document.getElementById('global-leaderboard'); if(!table) return;
         // 未在本週登入/得分的學生，其儲存的 weeklyScore 是上週分數，
@@ -811,27 +780,29 @@ function loadLeaderboard() {
         snapshot.forEach(doc => { const data = doc.data(); rows.push({ data: data, weekly: data.weeklyWeek === week ? Number(data.weeklyScore || 0) : 0 }); });
         rows.sort((a, b) => (b.weekly - a.weekly) || (Number(b.data.score || 0) - Number(a.data.score || 0)));
         let html = `<tr><th>排名</th><th>同學</th><th style="color:#d84315;">本週積分</th><th>總積分</th></tr>`;
-        rows.slice(0, 20).forEach((row, i) => { const data = row.data; const isMe = currentUser && data.email === currentUser.email ? 'background:#e3f2fd; font-weight:bold;' : ''; const nameStr = (data.equippedEmoji ? data.equippedEmoji + " " : "") + (data.displayName || data.name || '學生'); html += `<tr style="${isMe}"><td>${i + 1}</td><td>${nameStr}</td><td style="color:#d84315; font-weight:bold;">${row.weekly}</td><td>${Number(data.score || 0)}</td></tr>`; });
+        rows.slice(0, 20).forEach((row, i) => { const data = row.data; const isMe = currentUser && data.email === currentUser.email ? 'background:#e3f2fd; font-weight:bold;' : ''; const nameStr = escapeHtmlLegacy((data.equippedEmoji ? data.equippedEmoji + " " : "") + (data.displayName || data.name || '學生')); html += `<tr style="${isMe}"><td>${i + 1}</td><td>${nameStr}</td><td style="color:#d84315; font-weight:bold;">${row.weekly}</td><td>${Number(data.score || 0)}</td></tr>`; });
         table.innerHTML = html;
     });
 }
 
+var legacyAdminSubscribed = false;
 function loadAdminDashboard() {
-    if(!db || currentUser.role !== 'teacher') return;
+    if(!db || !currentUser || currentUser.role !== 'teacher' || legacyAdminSubscribed) return;
+    legacyAdminSubscribed = true;
     db.collection('users').where('role', '==', 'student').orderBy('lastLogin', 'desc').onSnapshot((snapshot) => {
         const table = document.getElementById('admin-users-table'); if(!table) return;
         let html = `<tr><th>學生姓名</th><th>帳號</th><th>本週積分</th><th>總積分</th><th>金幣</th><th>最後登入</th></tr>`;
-        snapshot.forEach(doc => { const data = doc.data(); html += `<tr><td>${data.name}</td><td>${data.email || '無'}</td><td>${data.weeklyScore||0}</td><td>${data.score}</td><td>${data.coins || 0}</td><td>${data.lastLogin || '未記錄'}</td></tr>`; });
+        snapshot.forEach(doc => { const data = doc.data(); html += `<tr><td>${escapeHtmlLegacy(data.name || data.displayName || '學生')}</td><td>${escapeHtmlLegacy(data.email || '無')}</td><td>${Number(data.weeklyScore || 0)}</td><td>${Number(data.score || 0)}</td><td>${Number(data.coins || 0)}</td><td>${escapeHtmlLegacy(data.lastLogin || '未記錄')}</td></tr>`; });
         table.innerHTML = html;
     });
     db.collection('redemptions').orderBy('timeMs', 'desc').limit(50).onSnapshot((snapshot) => {
         const logDiv = document.getElementById('admin-redemption-log'); if(!logDiv) return;
-        let html = ""; snapshot.forEach(doc => { const data = doc.data(); html += `<div style="border-bottom: 1px solid #ccc; padding: 8px 0;"><span style="color:#d84315; font-weight:bold;">[${data.time}]</span> <strong>${data.name}</strong> 兌換了 <span style="color:#1976d2;">${data.item}</span></div>`; });
+        let html = ""; snapshot.forEach(doc => { const data = doc.data(); html += `<div style="border-bottom: 1px solid #ccc; padding: 8px 0;"><span style="color:#d84315; font-weight:bold;">[${escapeHtmlLegacy(data.time)}]</span> <strong>${escapeHtmlLegacy(data.name)}</strong> 兌換了 <span style="color:#1976d2;">${escapeHtmlLegacy(data.item)}</span></div>`; });
         logDiv.innerHTML = html || "<p style='color:#888;'>尚無紀錄。</p>";
     });
     db.collection('error_stats').orderBy('count', 'desc').limit(10).onSnapshot((snapshot) => {
         const errDiv = document.getElementById('admin-error-log'); if(!errDiv) return;
-        let html = ""; snapshot.forEach(doc => { const data = doc.data(); html += `<li><strong style="color:#d32f2f;">錯 ${data.count} 次</strong>：${data.q}</li>`; });
+        let html = ""; snapshot.forEach(doc => { const data = doc.data(); html += `<li><strong style="color:#d32f2f;">錯 ${Number(data.count || 0)} 次</strong>：${escapeHtmlLegacy(data.q)}</li>`; });
         errDiv.innerHTML = html || "<p style='color:#888;'>太棒了！目前沒有學生答錯任何題目。</p>";
     });
 }
