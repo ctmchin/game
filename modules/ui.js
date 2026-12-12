@@ -55,6 +55,9 @@ function switchTab(tabId, event) {
     if (tabId === 'feature-12') {
         if (window.initPet) window.initPet();
     }
+    if (tabId === 'feature-21') {
+        if (window.initTranslation) window.initTranslation();
+    } else if (window.stopTranslationTimer) window.stopTranslationTimer();
     if (tabId === 'feature-19') {
         if (window.initArticleQuiz) window.initArticleQuiz();
     }
