@@ -56,13 +56,13 @@ function switchTab(tabId, event) {
     }
     if (tabId === 'feature-reading') {
         // We will call this properly later
-        if (window.startReadingTimer) window.startReadingTimer();
+        if (window.initReading) window.initReading(); else if (window.startReadingTimer) window.startReadingTimer();
     }
     if (tabId === 'feature-12') {
         if (window.initPet) window.initPet();
     }
     if (tabId === 'feature-22') {
-        if (window.initPoetry) window.initPoetry();
+        if (window.initLiteraryCards) window.initLiteraryCards();
     }
     if (tabId === 'feature-23') {
         if (window.initQuotes) window.initQuotes();

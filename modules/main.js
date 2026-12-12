@@ -14,7 +14,7 @@ import './sandbox.js';           // <-- 修辭改寫沙盒
 import './walls.js';             // <-- 佳句提煉牆 / 文字接龍 / AI 魔法畫廳
 import './gacha.js';             // <-- 抽卡盲盒
 import './pet.js';
-import './poetry.js';           // <-- 每日一詩 / 文學常識卡
+import './literary.js';         // <-- 文學常識卡（每日一詩已刪除）
 import './translation.js';      // <-- 文言句譯擂台
 import './article-quiz.js';     // <-- 閱讀理解挑戰
 import './review.js';           // <-- 錯題重溫（間隔重複）               // <-- 靈獸進化圖鑑

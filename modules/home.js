@@ -66,7 +66,6 @@ function renderHome() {
     { label: '🎯 成語大挑戰（每日一題）', tab: 'feature-1', done: dailyQuizDone('quiz-container-1') },
     { label: '🕵️ 語病通緝令（每日一題）', tab: 'feature-2a', done: dailyQuizDone('quiz-container-2a') },
     { label: '🔍 錯別字偵探（每日一題）', tab: 'feature-2b', done: dailyQuizDone('quiz-container-2b') },
-    { label: '🌸 每日一詩', tab: 'feature-22', done: lsFlag(`poetry_daily_${uid()}_${todayKey()}`) },
     { label: '💬 每日名言反思', tab: 'feature-23', done: lsFlag(`quotes_reflection_${uid()}_${todayKey()}`) },
     { label: `🔁 錯題重溫${due > 0 ? `（${due} 題到期）` : ''}`, tab: 'feature-20', done: due === 0 }
   ];
