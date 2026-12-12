@@ -1,8 +1,11 @@
 // ========================================================
 // 1. FIREBASE 初始化 & 絕對安全帳號認證
 // ========================================================
-let currentUser = null; let memos = []; let userScore = 0; let userCoins = 0; let weeklyScore = 0; let db = null;
-let userEmojis = []; let equippedEmoji = ""; let userItems = []; let userBags = []; 
+// Shared state MUST be var (window-backed) so modules/auth.js hydrateProfile
+// writing window.userScore etc. updates the same variables legacy code reads.
+// With let, the two copies diverged and scores appeared to reset.
+var currentUser = null; var memos = []; var userScore = 0; var userCoins = 0; var weeklyScore = 0; var db = null;
+var userEmojis = []; var equippedEmoji = ""; var userItems = []; var userBags = []; 
 let engineStarted = false; let engine, render, runner, world
 
 
@@ -720,7 +723,7 @@ function drawGacha() {
             userBags.push(bagData); if(db && currentUser.role !== 'teacher') db.collection('users').doc(currentUser.uid).update({ bags: userBags });
         } else { 
             isItem = false;
-            const emojis = "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "☺️", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙", "😚", "😋", "😛", "🥺", "😩", "😫", "😖", "😣", "☹️", "🙁", "😕", "😟", "😔", "🙂‍↔️", "😞", "😒", "😏", "🙂‍↕", "🥳", "🤩","😎", "🤓", "🧐", "🤨", "🤪", "😜", "😝", "😢", "😭", "😤", "😠", "😡", "🤬", "🤯", "😳", "🥵", "🥶", "😶‍🌫️", "😱", "😨", "😰", "😥", "😓", "🤗", "🤔", "🤭", "🤫", "🤥", "🥴", "🤐", "😵‍💫", "😵", "😮‍💨", "😪", "🤤", "😴", "🥱", "😲", "😮", "😧", "😦", "😯", "🙄", "😬", "😑", "😐", "😶", "🤧", "😷", "🤒", "🤕", "🤠", "🤡", "👻", "🔥", "✨", "👑","👽", "💩", "🦄", "🐼", "🚀", "🌟";
+            const emojis = ["😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "☺️", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙", "😚", "😋", "😛", "🥺", "😩", "😫", "😖", "😣", "☹️", "🙁", "😕", "😟", "😔", "🙂‍↔️", "😞", "😒", "😏", "🙂‍↕", "🥳", "🤩","😎", "🤓", "🧐", "🤨", "🤪", "😜", "😝", "😢", "😭", "😤", "😠", "😡", "🤬", "🤯", "😳", "🥵", "🥶", "😶‍🌫️", "😱", "😨", "😰", "😥", "😓", "🤗", "🤔", "🤭", "🤫", "🤥", "🥴", "🤐", "😵‍💫", "😵", "😮‍💨", "😪", "🤤", "😴", "🥱", "😲", "😮", "😧", "😦", "😯", "🙄", "😬", "😑", "😐", "😶", "🤧", "😷", "🤒", "🤕", "🤠", "🤡", "👻", "🔥", "✨", "👑","👽", "💩", "🦄", "🐼", "🚀", "🌟"];
             const gotEmoji = emojis[Math.floor(Math.random() * emojis.length)];
             card = `【B 級】專屬稱號 Emoji：${gotEmoji}`; color = "#757575";
             if(!userEmojis.includes(gotEmoji)) { userEmojis.push(gotEmoji); if(db && currentUser.role !== 'teacher') db.collection('users').doc(currentUser.uid).update({ emojis: userEmojis }); }

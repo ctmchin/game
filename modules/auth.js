@@ -57,8 +57,13 @@ function writeStoredProfile(profile) {
     }
 }
 
+let hydratedUid = null;
 function hydrateProfile(profile) {
     if (!profile || !profile.uid) return;
+    // A second login event for the same user must not overwrite points
+    // earned since the first hydration with the older saved profile.
+    if (hydratedUid === profile.uid && window.currentUser) return;
+    hydratedUid = profile.uid;
 
     window.currentUser = {
         uid: profile.uid,
@@ -118,26 +123,35 @@ async function ensureUserProfile(userInput) {
         return fallback;
     }
 
+    let mergedProfile = null;
     try {
         const ref = db.collection('users').doc(base.uid);
         const snap = await ref.get();
         const cloud = snap.exists ? snap.data() : {};
+        // The local cache is written synchronously on every points change,
+        // so it can be newer than the cloud (refresh before the debounced
+        // cloud save, or a failed cloud write). Prefer whichever is newer
+        // for coins, and never let score/weeklyScore go backwards.
+        const localIsNewer = Number(stored.updatedAt || 0) > Number(cloud.updatedAt || 0);
+        const pick = (field) => localIsNewer && stored[field] !== undefined ? stored[field] : cloud[field];
 
-        const merged = {
+        mergedProfile = {
             uid: base.uid,
             email: (base.email || cloud.email || stored.email || '').toLowerCase(),
             displayName: base.displayName || cloud.displayName || stored.displayName || '學生',
             role: base.role || cloud.role || stored.role || 'student',
-            score: Number(cloud.score || stored.score || 0),
-            coins: Number(cloud.coins || stored.coins || 0),
-            weeklyScore: Number(cloud.weeklyScore || stored.weeklyScore || 0),
-            memos: Array.isArray(cloud.memos) && cloud.memos.length ? cloud.memos : (Array.isArray(stored.memos) ? stored.memos : []),
-            items: Array.isArray(cloud.items) && cloud.items.length ? cloud.items : (Array.isArray(stored.items) ? stored.items : []),
-            emojis: Array.isArray(cloud.emojis) && cloud.emojis.length ? cloud.emojis : (Array.isArray(stored.emojis) ? stored.emojis : []),
-            equippedEmoji: cloud.equippedEmoji || stored.equippedEmoji || '',
-            bags: Array.isArray(cloud.bags) && cloud.bags.length ? cloud.bags : (Array.isArray(stored.bags) ? stored.bags : []),
+            score: Math.max(Number(cloud.score || 0), Number(stored.score || 0)),
+            coins: Number(pick('coins') ?? stored.coins ?? 0),
+            weeklyScore: Math.max(Number(cloud.weeklyScore || 0), Number(stored.weeklyScore || 0)),
+            memos: Array.isArray(pick('memos')) && pick('memos').length ? pick('memos') : (Array.isArray(stored.memos) ? stored.memos : []),
+            items: Array.isArray(pick('items')) && pick('items').length ? pick('items') : (Array.isArray(stored.items) ? stored.items : []),
+            emojis: Array.isArray(pick('emojis')) && pick('emojis').length ? pick('emojis') : (Array.isArray(stored.emojis) ? stored.emojis : []),
+            equippedEmoji: pick('equippedEmoji') || stored.equippedEmoji || '',
+            bags: Array.isArray(pick('bags')) && pick('bags').length ? pick('bags') : (Array.isArray(stored.bags) ? stored.bags : []),
+            updatedAt: Math.max(Number(cloud.updatedAt || 0), Number(stored.updatedAt || 0)),
             lastLogin: Date.now()
         };
+        const merged = mergedProfile;
 
         if (teacherEmails.has(merged.email)) {
             merged.role = 'teacher';
@@ -147,9 +161,12 @@ async function ensureUserProfile(userInput) {
         writeStoredProfile(merged);
         return merged;
     } catch (error) {
+        // e.g. Firestore rules reject manual-login (non-Firebase-auth)
+        // accounts: keep the merged/local profile instead of dropping it.
         console.warn('ensureUserProfile failed:', error);
-        writeStoredProfile(fallback);
-        return fallback;
+        const result = mergedProfile || fallback;
+        writeStoredProfile(result);
+        return result;
     }
 }
 
@@ -231,13 +248,20 @@ window.saveUserProgress = async function (override = {}) {
         emojis: Array.isArray(window.userEmojis) ? window.userEmojis : [],
         equippedEmoji: window.equippedEmoji || '',
         bags: Array.isArray(window.userBags) ? window.userBags : [],
+        updatedAt: Date.now(),
         lastLogin: Date.now(),
         ...override
     };
 
     writeStoredProfile(profile);
     if (db) {
-        await db.collection('users').doc(current.uid).set(profile, { merge: true });
+        try {
+            await db.collection('users').doc(current.uid).set(profile, { merge: true });
+        } catch (error) {
+            // Local cache already saved above; cloud may reject
+            // manual-login accounts. Don't lose the session over it.
+            console.warn('cloud save failed, kept local profile:', error);
+        }
     }
     window.currentUser = { ...window.currentUser, ...profile };
     if (typeof currentUser !== 'undefined') currentUser = window.currentUser;

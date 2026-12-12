@@ -18,4 +18,5 @@ firebase.initializeApp(firebaseConfig);
 
 // Export the database and authentication services so other files can use them.
 export const db = firebase.firestore();
+window.db = db; // legacy script.js reads the global db
 export const auth = firebase.auth();
