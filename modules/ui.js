@@ -24,6 +24,9 @@ function switchTab(tabId, event) {
         document.getElementById('sidebar-overlay').classList.remove('active');
     }
     
+    if (tabId === 'feature-5') {
+        if (window.initBossGame) window.initBossGame();
+    }
     if (tabId === 'feature-4') {
         if (window.initMatchGame) window.initMatchGame();
     }
