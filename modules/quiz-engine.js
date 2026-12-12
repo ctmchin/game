@@ -15,25 +15,23 @@ function seededRandom(seed) {
 }
 
 // 同步解析裡的 A/B/C/D 標籤與新選項順序
+// 解析中的選項標籤有多種寫法，例如「A 句」、「✅ A。」、「【A】」
+// 「【B/C/D】」、「A 和 D」、「故選 A」和「選項B」，全部都要跟隨
+// 選項的新位置，否則會出現「正確答案是 B，解析卻說 A」的矛盾。
 function syncExplanationLabels(question, shuffledArr) {
-  let expl = question.explanation || '';
-  
-  // 第一步：把原來的 A 句 / B 句 替換成臨時占位符，避免重複替換混亂
-  for (let oldIdx = 0; oldIdx < 4; oldIdx++) {
-    const oldLabel = String.fromCharCode(65 + oldIdx);
-    const regex = new RegExp(`${oldLabel} 句`, 'g');
-    expl = expl.replace(regex, `__TMP_${oldIdx}__`);
-  }
-  
-  // 第二步：把占位符替換成新順序對應的字母
-  for (let newIdx = 0; newIdx < shuffledArr.length; newIdx++) {
-    const oldIdx = shuffledArr[newIdx].originalIndex;
-    const newLabel = String.fromCharCode(65 + newIdx);
-    const regex = new RegExp(`__TMP_${oldIdx}__`, 'g');
-    expl = expl.replace(regex, `${newLabel} 句`);
-  }
-  
-  return expl;
+  const newLabelByOriginalIndex = [];
+  shuffledArr.forEach((item, newIdx) => {
+    newLabelByOriginalIndex[item.originalIndex] = String.fromCharCode(65 + newIdx);
+  });
+
+  // 只替換獨立出現的 A-D（前後都不是英文字母），避免改動
+  // AI、App、DSE、Instagram 等英文詞語裡的字母。
+  // 一次過用對照表替換，不會出現 A→B 後又被改成 C 的連環誤改。
+  return String(question.explanation || '').replace(
+    /(^|[^A-Za-z])([A-D])(?![A-Za-z])/g,
+    (match, prefix, oldLabel) =>
+      prefix + (newLabelByOriginalIndex[oldLabel.charCodeAt(0) - 65] || oldLabel)
+  );
 }
 
 // 每日固定打亂選項（同一天結果相同）+ 同步解析
