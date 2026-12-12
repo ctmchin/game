@@ -4,6 +4,7 @@
 // ========================================================
 
 import { db } from './firebase.js';
+import { effectiveWeeklyScore } from './week.js';
 
 let students = [];
 let subscribed = false;
@@ -56,7 +57,7 @@ function render() {
     <td>${esc(s.equippedEmoji ? s.equippedEmoji + ' ' : '')}${esc(s.displayName || s.name || '學生')}</td>
     <td>${esc(s.email || s.uid || '無')}</td>
     <td>Lv.${levelOf(Number(s.score || 0))}</td>
-    <td>${Number(s.weeklyScore || 0)}</td>
+    <td>${effectiveWeeklyScore(s)}</td>
     <td><strong>${Number(s.score || 0)}</strong></td>
     <td>${Number(s.coins || 0)}</td>
     <td>${esc(formatTime(s.updatedAt || s.lastLogin))}</td>
@@ -82,7 +83,7 @@ function exportCsv() {
     ['排名', '學生姓名', '帳號', 'UID', '等級', '本週積分', '總積分', '金幣', '最後更新'].join(','),
     ...list.map((s, i) => [
       i + 1, s.displayName || s.name || '學生', s.email || '', s.uid || '',
-      levelOf(Number(s.score || 0)), Number(s.weeklyScore || 0),
+      levelOf(Number(s.score || 0)), effectiveWeeklyScore(s),
       Number(s.score || 0), Number(s.coins || 0), formatTime(s.updatedAt || s.lastLogin)
     ].map(cell).join(','))
   ];

@@ -1,6 +1,7 @@
 // ========================================================
 // MODULE: profile.js
 // ========================================================
+import { currentWeekId } from './week.js';
 const prefixes = ["見習", "尚學", "勤奮", "通達", "睿智", "超凡", "入聖", "登峰", "造極", "傳說"];
 const nouns = ["書童", "墨客", "秀才", "舉人", "探花", "榜眼", "狀元", "大師", "宗師", "泰斗"];
 // Score state lives on window.* so auth.js (which loads the saved profile),
@@ -11,10 +12,23 @@ const nouns = ["書童", "墨客", "秀才", "舉人", "探花", "榜眼", "狀�
 if (typeof window.userScore !== 'number') window.userScore = 0;
 if (typeof window.userCoins !== 'number') window.userCoins = 0;
 if (typeof window.weeklyScore !== 'number') window.weeklyScore = 0;
+if (!window.weeklyWeek) window.weeklyWeek = currentWeekId();
+
+// 本週積分換週重置：跨週（包括登入時載入上週分數）先歸零，
+// 之後 addPoints 只累計今週分數。
+function ensureCurrentWeek() {
+  const week = currentWeekId();
+  if (window.weeklyWeek !== week) {
+    window.weeklyWeek = week;
+    window.weeklyScore = 0;
+  }
+}
+window.ensureCurrentWeek = ensureCurrentWeek;
 if (typeof window.equippedEmoji !== 'string') window.equippedEmoji = "";
 
 let saveTimer = null;
 function persistScore() {
+  ensureCurrentWeek();
   const user = window.currentUser;
   if (!user || !user.uid) return;
   // 1) Synchronous local cache, so a refresh right after earning points
@@ -32,6 +46,7 @@ function persistScore() {
       score: window.userScore,
       coins: window.userCoins,
       weeklyScore: window.weeklyScore,
+      weeklyWeek: window.weeklyWeek,
       equippedEmoji: window.equippedEmoji || '',
       updatedAt: Date.now()
     }));
@@ -128,6 +143,7 @@ function addPoints(points) {
   if (!window.currentUser || isAdminUser() || window.currentUser.role === 'teacher') return;
   if (typeof points !== 'number') points = Number(points) || 0;
   if (!points) return;
+  ensureCurrentWeek();
   window.userScore += points;
   window.userCoins += points;
   window.weeklyScore += points;

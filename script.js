@@ -41,7 +41,9 @@ function renderLevelTable() {
     tbody.innerHTML = html;
 }
 
-function addPoints(points) { if(currentUser.role === 'teacher') return; userScore += points; userCoins += points; weeklyScore += points; if(db) db.collection('users').doc(currentUser.uid).update({ score: userScore, coins: userCoins, weeklyScore: weeklyScore }); updateScoreUI(); }
+var weeklyWeek = "";
+function currentWeekIdLegacy(date) { date = date || new Date(); var d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())); var day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day); var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); var week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7); return d.getUTCFullYear() + '-W' + String(week).padStart(2, '0'); }
+function addPoints(points) { if(currentUser.role === 'teacher') return; var week = currentWeekIdLegacy(); if(weeklyWeek !== week) { weeklyWeek = week; weeklyScore = 0; } userScore += points; userCoins += points; weeklyScore += points; if(db) db.collection('users').doc(currentUser.uid).update({ score: userScore, coins: userCoins, weeklyScore: weeklyScore, weeklyWeek: weeklyWeek }); updateScoreUI(); }
 function deductCoins(amount) { if(currentUser.role === 'teacher') return true; if(userCoins < amount) return false; userCoins -= amount; if(db) db.collection('users').doc(currentUser.uid).update({ coins: userCoins }); updateScoreUI(); return true; }
 function updateScoreUI() { 
     document.getElementById('score').innerText = userScore; document.getElementById('coins').innerText = userCoins;
@@ -800,11 +802,16 @@ function redeemItem(index, itemName) { if(confirm(`⚠️ 請在老師面前按�
 
 function loadLeaderboard() {
     if(!db) return;
-    db.collection('users').where('role', '==', 'student').orderBy('weeklyScore', 'desc').limit(20).onSnapshot((snapshot) => {
+    db.collection('users').where('role', '==', 'student').orderBy('weeklyScore', 'desc').limit(50).onSnapshot((snapshot) => {
         const table = document.getElementById('global-leaderboard'); if(!table) return;
+        // 未在本週登入/得分的學生，其儲存的 weeklyScore 是上週分數，
+        // 顯示為 0 並按今週分數重新排名。
+        const week = currentWeekIdLegacy();
+        const rows = [];
+        snapshot.forEach(doc => { const data = doc.data(); rows.push({ data: data, weekly: data.weeklyWeek === week ? Number(data.weeklyScore || 0) : 0 }); });
+        rows.sort((a, b) => (b.weekly - a.weekly) || (Number(b.data.score || 0) - Number(a.data.score || 0)));
         let html = `<tr><th>排名</th><th>同學</th><th style="color:#d84315;">本週積分</th><th>總積分</th></tr>`;
-        let rank = 1;
-        snapshot.forEach(doc => { const data = doc.data(); const isMe = currentUser && data.email === currentUser.email ? 'background:#e3f2fd; font-weight:bold;' : ''; const nameStr = (data.equippedEmoji ? data.equippedEmoji + " " : "") + (data.displayName || data.name || '學生'); html += `<tr style="${isMe}"><td>${rank}</td><td>${nameStr}</td><td style="color:#d84315; font-weight:bold;">${data.weeklyScore || 0}</td><td>${(data.score || 0)}</td></tr>`; rank++; });
+        rows.slice(0, 20).forEach((row, i) => { const data = row.data; const isMe = currentUser && data.email === currentUser.email ? 'background:#e3f2fd; font-weight:bold;' : ''; const nameStr = (data.equippedEmoji ? data.equippedEmoji + " " : "") + (data.displayName || data.name || '學生'); html += `<tr style="${isMe}"><td>${i + 1}</td><td>${nameStr}</td><td style="color:#d84315; font-weight:bold;">${row.weekly}</td><td>${Number(data.score || 0)}</td></tr>`; });
         table.innerHTML = html;
     });
 }

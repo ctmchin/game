@@ -4,6 +4,7 @@
 // ========================================================
 
 import { auth, db } from './firebase.js';
+import { currentWeekId, effectiveWeeklyScore, mergeWeeklyScore } from './week.js';
 
 const secureAccounts = {
     "admin_ctm": { pwd: "K7m@P9q#", role: "teacher", name: "CTM 老師" },
@@ -74,7 +75,9 @@ function hydrateProfile(profile) {
 
     window.userScore = Number(profile.score || 0);
     window.userCoins = Number(profile.coins || 0);
-    window.weeklyScore = Number(profile.weeklyScore || 0);
+    // 上週（或未標週別的舊資料）的本週積分不帶入今週。
+    window.weeklyWeek = currentWeekId();
+    window.weeklyScore = effectiveWeeklyScore(profile, window.weeklyWeek);
     window.memos = Array.isArray(profile.memos) ? profile.memos : [];
     window.userItems = Array.isArray(profile.items) ? profile.items : [];
     window.userEmojis = Array.isArray(profile.emojis) ? profile.emojis : [];
@@ -118,7 +121,8 @@ async function ensureUserProfile(userInput) {
         role: base.role || stored.role || 'student',
         score: Number(stored.score || 0),
         coins: Number(stored.coins || 0),
-        weeklyScore: Number(stored.weeklyScore || 0),
+        weeklyScore: effectiveWeeklyScore(stored),
+        weeklyWeek: currentWeekId(),
         memos: Array.isArray(stored.memos) ? stored.memos : [],
         items: Array.isArray(stored.items) ? stored.items : [],
         emojis: Array.isArray(stored.emojis) ? stored.emojis : [],
@@ -140,7 +144,9 @@ async function ensureUserProfile(userInput) {
         // The local cache is written synchronously on every points change,
         // so it can be newer than the cloud (refresh before the debounced
         // cloud save, or a failed cloud write). Prefer whichever is newer
-        // for coins, and never let score/weeklyScore go backwards.
+        // for coins, and never let score go backwards. weeklyScore
+        // only merges within the current week (see week.js), so last
+        // week's score is never resurrected by the merge.
         const localIsNewer = Number(stored.updatedAt || 0) > Number(cloud.updatedAt || 0);
         const pick = (field) => localIsNewer && stored[field] !== undefined ? stored[field] : cloud[field];
 
@@ -151,7 +157,7 @@ async function ensureUserProfile(userInput) {
             role: base.role || cloud.role || stored.role || 'student',
             score: Math.max(Number(cloud.score || 0), Number(stored.score || 0)),
             coins: Number(pick('coins') ?? stored.coins ?? 0),
-            weeklyScore: Math.max(Number(cloud.weeklyScore || 0), Number(stored.weeklyScore || 0)),
+            ...mergeWeeklyScore(cloud, stored),
             memos: Array.isArray(pick('memos')) && pick('memos').length ? pick('memos') : (Array.isArray(stored.memos) ? stored.memos : []),
             items: Array.isArray(pick('items')) && pick('items').length ? pick('items') : (Array.isArray(stored.items) ? stored.items : []),
             emojis: Array.isArray(pick('emojis')) && pick('emojis').length ? pick('emojis') : (Array.isArray(stored.emojis) ? stored.emojis : []),
@@ -274,6 +280,7 @@ function logout() {
 window.saveUserProgress = async function (override = {}) {
     const current = window.currentUser || currentUser || {};
     if (!current.uid) return;
+    if (typeof window.ensureCurrentWeek === 'function') window.ensureCurrentWeek();
 
     const profile = {
         uid: current.uid,
@@ -283,6 +290,7 @@ window.saveUserProgress = async function (override = {}) {
         score: Number(window.userScore ?? 0),
         coins: Number(window.userCoins ?? 0),
         weeklyScore: Number(window.weeklyScore ?? 0),
+        weeklyWeek: window.weeklyWeek || currentWeekId(),
         memos: Array.isArray(window.memos) ? window.memos : [],
         items: Array.isArray(window.userItems) ? window.userItems : [],
         emojis: Array.isArray(window.userEmojis) ? window.userEmojis : [],
@@ -290,7 +298,11 @@ window.saveUserProgress = async function (override = {}) {
         bags: Array.isArray(window.userBags) ? window.userBags : [],
         updatedAt: Date.now(),
         lastLogin: Date.now(),
-        ...override
+        ...override,
+        // Weekly fields always come from the rolled-over live state,
+        // never from a stale override payload.
+        weeklyScore: Number(window.weeklyScore ?? 0),
+        weeklyWeek: window.weeklyWeek || currentWeekId()
     };
 
     writeStoredProfile(profile);
