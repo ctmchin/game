@@ -179,10 +179,30 @@ if (prize.type === 'bag') setTimeout(() => addPhysicsBody(prize.bag), 150);
 }, 1200);
 }
 
-// --- Physics backpack (Matter.js, loaded in index.html) ---
+// --- Physics backpack (Matter.js, lazy-loaded on first 抽卡盲盒 open
+// so it is not part of the upfront page payload) ---
+let matterPromise = null;
+function loadMatter() {
+if (typeof Matter!== 'undefined') return Promise.resolve(true);
+if (!matterPromise) {
+matterPromise = new Promise(resolve => {
+const s = document.createElement('script');
+s.src = 'https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js';
+s.onload = () => resolve(true);
+s.onerror = () => { matterPromise = null; resolve(false);};
+document.head.appendChild(s);
+});
+}
+return matterPromise;
+}
+
 function initPhysics() {
 const el = document.getElementById('physics-canvas-container');
-if (!el || physics || typeof Matter === 'undefined') return;
+if (!el || physics) return;
+if (typeof Matter === 'undefined') {
+loadMatter().then(ok => { if (ok) initPhysics();});
+return;
+}
 if (el.clientWidth === 0) { setTimeout(initPhysics, 300); return;}
 const engine = Matter.Engine.create();
 const render = Matter.Render.create({

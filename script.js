@@ -711,6 +711,15 @@ function initPhysicsEngine() {
     if(engineStarted) return;
     const container = document.getElementById('physics-canvas-container');
     if(!container) return;
+    if(typeof Matter === 'undefined') {
+        // Matter.js is lazy-loaded (see modules/gacha.js); fetch it
+        // on demand here too instead of upfront in index.html.
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js';
+        s.onload = function() { initPhysicsEngine(); };
+        document.head.appendChild(s);
+        return;
+    }
     
     engineStarted = true;
     engine = Matter.Engine.create(); world = engine.world;
@@ -736,7 +745,9 @@ function initPhysicsEngine() {
 }
 
 function addPhysicsBody(bagData) {
+    if(!engineStarted || typeof Matter === 'undefined') return;
     const container = document.getElementById('physics-canvas-container');
+    if(!container) return;
     const x = Math.random() * (container.clientWidth - 50) + 25;
     const body = Matter.Bodies.rectangle(x, -50, bagData.w, bagData.w, { restitution: 0.8 }); 
     Matter.World.add(world, body);
