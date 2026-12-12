@@ -70,8 +70,10 @@ function isAdminUser() {
 }
 
 function getPetInfo(score) {
-  if (score >= 99999) return { lv: 100, name: "🌟 中文宇宙真神", emoji: "👑", nextScore: 99999 };
-  let lv = Math.floor(Math.sqrt(score / 20)) + 1; if (lv > 99) lv = 99;
+  // Level curve: Lv.n needs 20*(n-1)^2 total points, so Lv.100 = 196,020.
+  // (The old 99,999 shortcut jumped from Lv.71 straight to Lv.100.)
+  let lv = Math.floor(Math.sqrt(Math.max(0, score) / 20)) + 1; if (lv > 100) lv = 100;
+  if (lv >= 100) return { lv: 100, name: "🌟 中文宇宙真神", emoji: "👑", nextScore: 196020 };
   let nextScore = 20 * Math.pow(lv, 2);
   let emoji = '🌱';
   if (lv >= 10) emoji = '🌿'; if (lv >= 20) emoji = '📚'; if (lv >= 30) emoji = '✍️'; if (lv >= 40) emoji = '🖋️';
@@ -105,6 +107,10 @@ function updateScoreUI() {
       if (petLevel) petLevel.innerText = levelText;
     }
 
+    const petSection = document.getElementById('feature-12');
+    if (petSection && petSection.classList.contains('active') && typeof window.initPet === 'function') {
+      window.initPet();
+    }
     if (window.currentUser) {
       const displayNameWithEmoji = (window.equippedEmoji ? window.equippedEmoji + " " : "") + window.currentUser.displayName;
       const nameEl = document.getElementById('user-display-name');
@@ -115,6 +121,7 @@ function updateScoreUI() {
   }
 }
 window.updateScoreUI = updateScoreUI;
+window.getPetInfo = getPetInfo;
 
 function addPoints(points) {
   // Never alter admin users' displayed points/coins

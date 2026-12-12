@@ -43,6 +43,9 @@ function switchTab(tabId, event) {
         // We will call this properly later
         if (window.startReadingTimer) window.startReadingTimer();
     }
+    if (tabId === 'feature-12') {
+        if (window.initPet) window.initPet();
+    }
     if (tabId === 'feature-13') {
         if (window.initGacha) window.initGacha();
     }
