@@ -6,6 +6,7 @@
 import { classicalEasy } from '../data/classical-easy.js';
 import { classicalMedium } from '../data/classical-medium.js';
 import { classicalHard } from '../data/classical-hard.js';
+import { recordWrongAnswer } from './error-stats.js';
 
 const LEVELS = {
   easy:   { label: '🌱 簡單', points: 10, passages: classicalEasy },
@@ -120,6 +121,9 @@ function answer(clicked, btn) {
   if (correct) {
     state.score++;
     if (typeof window.addPoints === 'function') window.addPoints(LEVELS[state.level].points);
+  } else {
+    const q = state.passage.questions[state.qIndex];
+    recordWrongAnswer(`閱讀地圖《${state.passage.title}》：${q.question || ''}`);
   }
   el.querySelectorAll('.btn-option').forEach(b => {
     b.disabled = true;

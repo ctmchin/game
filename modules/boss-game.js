@@ -5,6 +5,7 @@
 
 import { polysemyPart1} from '../data/polysemy-part1.js';
 import { polysemyPart2} from '../data/polysemy-part2.js';
+import { recordWrongAnswer } from './error-stats.js';
 
 const BOSSES = [...polysemyPart1,...polysemyPart2];
 const BOSS_HP = 5;
@@ -114,7 +115,11 @@ const el = container();
 const { correctIndex, explanation} = state.current;
 const correct = clicked === correctIndex;
 if (correct) state.bossHp--;
-else { state.hearts--; state.mistakes++;}
+else {
+state.hearts--; state.mistakes++;
+const q = state.questions[state.qIndex];
+recordWrongAnswer(`一詞多義打怪「${state.boss.word}」：${String(q.sentence || '').replace(/[【】]/g, '')}`);
+}
 
 el.querySelectorAll('.btn-option').forEach(b => {
 b.disabled = true;

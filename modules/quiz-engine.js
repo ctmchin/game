@@ -3,6 +3,7 @@
 // ========================================================
 
 import * as allData from '../data/index.js';
+import { recordWrongAnswer } from './error-stats.js';
 
 // ========== 隨機打亂 + 解析標籤同步工具 ==========
 // 日期種子隨機器：保證同一天的亂數結果完全一致
@@ -274,6 +275,7 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
       }
       if (dailyFirstCompletion && typeof window.addPoints === 'function') window.addPoints(20);
     } else {
+      recordWrongAnswer(questionText);
       btn.style.backgroundColor = '#f8d7da';
       btn.style.borderColor = '#dc3545';
       const correctBtn = Array.from(allButtons).find(b => Number(b.getAttribute('data-idx')) === Number(correctIndex));
