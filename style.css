@@ -73,3 +73,17 @@ body { background-color: #f4f7f6; color: #333; -webkit-user-select: text; user-s
     .content { padding: 15px; } 
     .card { padding: 20px; }
 }
+
+/* 閱讀地圖：文言文難度選擇與篇章 */
+.reading-levels { display: flex; gap: 12px; margin-top: 15px; flex-wrap: wrap; }
+.btn-level { flex: 1; min-width: 120px; padding: 15px 10px; border: 2px solid #e0e0e0; background: white; border-radius: 10px; font-size: 1.15rem; font-weight: bold; cursor: pointer; line-height: 1.5; transition: 0.2s; }
+.btn-level small { font-weight: normal; color: #888; font-size: 0.85rem; }
+.btn-level:hover { border-color: #00bcd4; background: #f0f8ff; }
+.btn-level.active { border-color: #1976d2; background: #e3f2fd; color: #1976d2; }
+.passage-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.btn-passage { padding: 12px; border: 2px solid #e0e0e0; background: white; border-radius: 8px; font-size: 1.05rem; cursor: pointer; text-align: left; line-height: 1.5; transition: 0.2s; }
+.btn-passage small { display: block; color: #888; font-size: 0.85rem; }
+.btn-passage:hover { border-color: #00bcd4; background: #f0f8ff; }
+.reading-progress { color: #1976d2; font-weight: bold; margin-bottom: 15px; }
+.passage-text { background: #fffdf0; border-left: 4px solid #1976d2; border-radius: 4px; padding: 20px 25px; margin-bottom: 25px; font-size: 1.2rem; line-height: 2; letter-spacing: 0.5px; }
+.passage-text p + p { margin-top: 15px; }
