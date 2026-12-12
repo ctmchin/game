@@ -197,7 +197,10 @@
       const selectedStr = selection ? selection.toString().trim() : '';
       const mobileBarEl = document.getElementById('mobile-highlight-bar');
       const previewEl = document.getElementById('highlight-text-preview');
-      if (selectedStr.length > 0 && mobileBarEl && previewEl) {
+      const anchorEl = selection && selection.anchorNode
+        ? (selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement) : null;
+      const inButton = !!(anchorEl && anchorEl.closest && anchorEl.closest('button'));
+      if (selectedStr.length > 0 && !inButton && mobileBarEl && previewEl) {
         previewEl.innerText = selectedStr.slice(0, 200);
         mobileBarEl.classList.remove('hidden');
         window.pendingSelectedText = selectedStr;

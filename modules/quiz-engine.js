@@ -279,7 +279,7 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
       if (typeof window.recordReviewWrong === 'function') {
         const sourceBySection = {'feature-1':'成語大挑戰','feature-2a':'語病通緝令','feature-2b':'錯別字偵探','feature-3':'古人表情包','feature-6':'古今異義找碴','feature-16':'題目立意偵探','feature-17':'記描抒取材判斷','feature-18':'議論文邏輯大法官'};
         const sectionEl = btn.closest ? btn.closest('section') : null;
-        window.recordReviewWrong({question: questionText, options: Array.from(allButtons).map(b => b.textContent.replace(/^[A-D]\.\s*/, '')), correctIndex: Number(correctIndex), explanation, source: sourceBySection[sectionEl ? sectionEl.id : ''] || '每日／無限練習'});
+        try { window.recordReviewWrong({question: questionText, options: Array.from(allButtons).map(b => b.textContent.replace(/^[A-D]\.\s*/, '')), correctIndex: Number(correctIndex), explanation, source: sourceBySection[sectionEl ? sectionEl.id : ''] || '每日／無限練習'}); } catch (e) { /* 統計失敗不可阻擋解析與下一題顯示 */ }
       } else recordWrongAnswer(questionText);
       btn.style.backgroundColor = '#f8d7da';
       btn.style.borderColor = '#dc3545';
