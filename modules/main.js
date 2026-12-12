@@ -10,6 +10,7 @@ import './classical-reading.js'; // <-- 閱讀地圖：文言文難度選擇 + 5
 import './match-game.js';        // <-- 古今譯配對
 import './boss-game.js';         // <-- 一詞多義打怪
 import './admin.js';             // <-- 教師後台：全校學生分數
+import './sandbox.js';           // <-- 修辭改寫沙盒
 import './auth.js';          // <-- Auth is last, as it depends on the others
 
 // Load legacy script only if it is not already present. Some deployments

@@ -24,6 +24,9 @@ function switchTab(tabId, event) {
         document.getElementById('sidebar-overlay').classList.remove('active');
     }
     
+    if (tabId === 'feature-9') {
+        if (window.initSandbox) window.initSandbox();
+    }
     if (tabId === 'feature-admin') {
         if (window.loadAdminDashboard) window.loadAdminDashboard();
     }
