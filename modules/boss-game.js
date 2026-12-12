@@ -5,9 +5,10 @@
 
 import { polysemyPart1} from '../data/polysemy-part1.js';
 import { polysemyPart2} from '../data/polysemy-part2.js';
+import { polysemyPart3} from '../data/polysemy-part3.js';
 import { recordWrongAnswer } from './error-stats.js';
 
-const BOSSES = [...polysemyPart1,...polysemyPart2];
+const BOSSES = [...polysemyPart1,...polysemyPart2,...polysemyPart3];
 const BOSS_HP = 5;
 const PLAYER_HEARTS = 3;
 let state = null;
