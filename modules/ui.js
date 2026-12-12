@@ -76,6 +76,9 @@ function switchTab(tabId, event) {
     if (tabId === 'feature-20') {
         if (window.initReview) window.initReview();
     }
+    if (tabId === 'feature-24') {
+        if (window.initEvidence) window.initEvidence();
+    }
     if (tabId === 'feature-13') {
         if (window.initGacha) window.initGacha();
     }
