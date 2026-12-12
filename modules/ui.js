@@ -44,8 +44,7 @@ function switchTab(tabId, event) {
         if (window.startReadingTimer) window.startReadingTimer();
     }
     if (tabId === 'feature-13') {
-        // We will call this properly later
-        // setTimeout(initPhysicsEngine, 500);
+        if (window.initGacha) window.initGacha();
     }
 }
 

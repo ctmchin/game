@@ -115,3 +115,7 @@ body { background-color: #f4f7f6; color: #333; -webkit-user-select: text; user-s
 @keyframes bossAttack { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 .boss-hit { animation: bossHit 0.5s; }
 .boss-attack { animation: bossAttack 0.5s; }
+
+/* 抽卡盲盒 */
+@keyframes gachaShake { 0%,100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-8deg) scale(1.1); } 75% { transform: rotate(8deg) scale(1.1); } }
+.gacha-shake { display: inline-block; animation: gachaShake 0.3s infinite; }
