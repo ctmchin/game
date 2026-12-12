@@ -94,6 +94,34 @@ function getDaysSinceSept1() {
   return Math.floor(Math.abs(now - sept1) / 86400000);
 }
 
+// ========== 每日一題完成紀錄（防刷新刷分） ==========
+// 每位用戶、每條每日題一條紀錄，key 不含日期、每日覆寫，
+// 紀錄內的 dayIndex 與題目選擇用同一邏輯，兩者同步換日，
+// 舊紀錄不會累積。刷新後 renderDailyQuiz 會讀到紀錄並
+// 直接顯示已完成狀態，不再派分。
+function dailyUid() {
+  return (window.currentUser && window.currentUser.uid) ? window.currentUser.uid : 'guest';
+}
+function dailyRecordKey(containerId) {
+  return `daily_quiz_${dailyUid()}_${containerId}`;
+}
+function getDailyRecord(containerId, dayIndex) {
+  try {
+    const rec = JSON.parse(localStorage.getItem(dailyRecordKey(containerId)) || 'null');
+    if (rec && rec.dayIndex === dayIndex) return rec;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+// 回傳 true = 今次是首次完成（可派分）；false = 今日已答過
+function recordDailyCompletion(containerId, dayIndex, chosenIndex, correct) {
+  if (getDailyRecord(containerId, dayIndex)) return false;
+  try {
+    localStorage.setItem(dailyRecordKey(containerId),
+      JSON.stringify({ dayIndex, chosenIndex, correct: !!correct }));
+  } catch (e) { /* ignore */ }
+  return true;
+}
+
 function htmlEscape(s = '') {
   return String(s)
     .replace(/&/g, '&amp;')
@@ -120,7 +148,7 @@ function decodeAttr(s = '') {
   try { return decodeURIComponent(s); } catch(e) { return String(s); }
 }
 
-function buildOptionsHtml(q, type, isInfinite) {
+function buildOptionsHtml(q, type, isInfinite, containerId = '', dayIndex = '') {
   if (!q || !Array.isArray(q.options)) return '';
   const correctIndex = Number(q.correctIndex ?? q.correct ?? 0);
   const expl = encodeAttr(q.explanation || '');
@@ -129,7 +157,7 @@ function buildOptionsHtml(q, type, isInfinite) {
     const optText = htmlEscape(opt);
     // 動態加上 A. / B. / C. / D. 前綴
     const label = String.fromCharCode(65 + i);
-    return `<button class="btn-option" data-idx="${i}" data-correct="${correctIndex}" data-expl="${expl}" data-type="${htmlEscape(type)}" data-infinite="${isInfinite ? '1' : '0'}" data-question="${questionText}">${label}. ${optText}</button>`;
+    return `<button class="btn-option" data-idx="${i}" data-correct="${correctIndex}" data-expl="${expl}" data-type="${htmlEscape(type)}" data-infinite="${isInfinite ? '1' : '0'}" data-question="${questionText}" data-container="${htmlEscape(containerId)}" data-day="${dayIndex}">${label}. ${optText}</button>`;
   }).join('');
 }
 
@@ -154,6 +182,17 @@ function attachOptionHandlers(container) {
   });
 }
 
+function buildCompletedOptionsHtml(q, record) {
+  const correctIndex = Number(q.correctIndex ?? q.correct ?? 0);
+  return q.options.map((opt, i) => {
+    const label = String.fromCharCode(65 + i);
+    let style = '';
+    if (i === correctIndex) style = 'background-color:#d4edda;border-color:#28a745;border-width:2px;';
+    else if (i === record.chosenIndex) style = 'background-color:#f8d7da;border-color:#dc3545;';
+    return `<button class="btn-option" disabled style="${style}">${label}. ${htmlEscape(opt)}</button>`;
+  }).join('');
+}
+
 function renderDailyQuiz(containerId, dataArray, type = 'normal', isMeme = false) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -164,21 +203,23 @@ function renderDailyQuiz(containerId, dataArray, type = 'normal', isMeme = false
   const dayIndex = getDaysSinceSept1();
   const questionIndex = dayIndex % dataArray.length;
   const rawQ = dataArray[questionIndex];
-
-console.log('每日題目檢查：', {
-  containerId,
-  browserDate: new Date().toString(),
-  dayIndex,
-  dataLength: dataArray.length,
-  questionIndex,
-  selectedQuestion: rawQ.question
-});
-
-const q = shuffleQuestionDaily(rawQ, dayIndex);
+  const q = shuffleQuestionDaily(rawQ, dayIndex);
 
   const memeHtml = isMeme && q && q.emoji ? `<div style="font-size: 4rem; text-align: center; margin-bottom: 10px;">${htmlEscape(q.emoji)}</div>` : '';
-  const optionsHtml = buildOptionsHtml(q, type, false);
   const questionText = htmlEscape(q.question || q.ancient || '');
+
+  // 今日已答過：顯示已完成狀態（正確答案標示、解析），不可再答、無分派
+  const record = getDailyRecord(containerId, dayIndex);
+  if (record) {
+    const correctIndex = Number(q.correctIndex ?? q.correct ?? 0);
+    const resultLine = record.correct
+      ? '🎉 你今日答對了！'
+      : `❌ 你今日答錯了，✅ 正確答案是 <strong>${String.fromCharCode(65 + correctIndex)}</strong>。`;
+    container.innerHTML = `<div class="card" style="margin-bottom:20px;">${memeHtml}<p class="question"><strong>📅 今日挑戰：</strong>${questionText}</p><div class="options">${buildCompletedOptionsHtml(q, record)}</div><div class="feedback ${record.correct ? 'success' : 'error'}">${resultLine}<br><br>💡 解析：${formatExplanationHtml(q.explanation || '')}<br><br><div style="padding:15px; background:#e3f2fd; color:#0d47a1; border-radius:8px; display:inline-block;">✅ 今日已完成，明天再來挑戰！</div></div></div>`;
+    return;
+  }
+
+  const optionsHtml = buildOptionsHtml(q, type, false, containerId, dayIndex);
   container.innerHTML = `<div class="card" style="margin-bottom:20px;">${memeHtml}<p class="question"><strong>📅 今日挑戰：</strong>${questionText}</p><div class="options">${optionsHtml}</div><div class="feedback hidden"></div></div>`;
   attachOptionHandlers(container);
 }
@@ -210,16 +251,28 @@ window.checkStaticAnswer = function(btn, clickedIndex, correctIndex, explanation
     if (feedback) feedback.classList.remove('hidden');
 
     const labelText = (type === 'suggested') ? '💡 建議答案' : '✅ 正確答案';
-    const nextBtnHtml = isInfinite ? `<br><br><button class="btn-primary" onclick="window.renderQuizzes()">做下一題 ➔</button>` : `<br><br><div style="padding:15px; background:#e3f2fd; color:#0d47a1; border-radius:8px; display:inline-block;">重新整理頁面以查看其他題目</div>`;
+    const nextBtnHtml = isInfinite ? `<br><br><button class="btn-primary" onclick="window.renderQuizzes()">做下一題 ➔</button>` : `<br><br><div style="padding:15px; background:#e3f2fd; color:#0d47a1; border-radius:8px; display:inline-block;">✅ 今日已完成，明天再來挑戰！</div>`;
+
+    // 每日一題：先記錄完成，先到先得；今日已答過就不再派分
+    // （防刷新重答、連按）。無限模式不受影響。
+    let dailyFirstCompletion = true;
+    if (!isInfinite) {
+      const containerId = btn.getAttribute('data-container') || '';
+      const dayAttr = btn.getAttribute('data-day');
+      const dayIndex = (dayAttr === null || dayAttr === '') ? getDaysSinceSept1() : Number(dayAttr);
+      if (containerId) {
+        dailyFirstCompletion = recordDailyCompletion(containerId, dayIndex, clickedIndex, clickedIndex === correctIndex);
+      }
+    }
 
     if (clickedIndex === correctIndex) {
       btn.style.backgroundColor = '#d4edda';
       btn.style.borderColor = '#28a745';
       if (feedback) {
         feedback.className = 'feedback success';
-        feedback.innerHTML = `🎉 選擇極佳！<br><br>💡 解析：${formatExplanationHtml(explanation)}<br><br>🌟 獲得 20 積分/金幣！${nextBtnHtml}`;
+        feedback.innerHTML = `🎉 選擇極佳！<br><br>💡 解析：${formatExplanationHtml(explanation)}<br><br>${dailyFirstCompletion ? '🌟 獲得 20 積分/金幣！' : '✅ 今日已完成，不再派分。'}${nextBtnHtml}`;
       }
-      if (typeof window.addPoints === 'function') window.addPoints(20);
+      if (dailyFirstCompletion && typeof window.addPoints === 'function') window.addPoints(20);
     } else {
       btn.style.backgroundColor = '#f8d7da';
       btn.style.borderColor = '#dc3545';
