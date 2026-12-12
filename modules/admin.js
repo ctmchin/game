@@ -17,8 +17,10 @@ function esc(s = '') {
 }
 
 function levelOf(score) {
-  if (score >= 99999) return 100;
-  return Math.min(99, Math.floor(Math.sqrt(Math.max(0, score) / 20)) + 1);
+  // Same curve as the pet system (modules/profile.js getPetInfo):
+  // Lv.n needs 20*(n-1)^2 points, so Lv.100 = 196,020 (no 99,999 shortcut).
+  if (typeof window.getPetInfo === 'function') return window.getPetInfo(score).lv;
+  return Math.min(100, Math.floor(Math.sqrt(Math.max(0, score) / 20)) + 1);
 }
 
 function formatTime(value) {

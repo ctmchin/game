@@ -350,4 +350,3 @@ auth.onAuthStateChanged((user) => {
     }
 });
 
-console.log('[auth] Stable Google login with UID-based profile persistence.');

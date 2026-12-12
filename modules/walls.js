@@ -252,7 +252,7 @@ return html;
 function likeButton(wall, item) {
 if (!item.docId) return '';
 const already = likedSet().has(`${wall}:${item.docId}`);
-return `<span style="cursor:${already? 'default': 'pointer'}; opacity:${already? 0.5: 1};" data-wall="${wall}" data-action="like" data-id="${esc(item.docId)}" data-author="${esc(item.authorUid || '')}">❤️ ${Number(item.likes || 0)}</span>`;
+return `<button type="button" aria-label="${already? '已讚好' : '讚好'}，目前 ${Number(item.likes || 0)} 個讚" ${already? 'disabled' : ''} style="background:none; border:none; padding:0; font:inherit; color:inherit; cursor:${already? 'default': 'pointer'}; opacity:${already? 0.5: 1};" data-wall="${wall}" data-action="like" data-id="${esc(item.docId)}" data-author="${esc(item.authorUid || '')}">❤️ ${Number(item.likes || 0)}</button>`;
 }
 
 function bindActions(root) {

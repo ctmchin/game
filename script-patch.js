@@ -213,5 +213,4 @@
   window.shuffleArray = fisherYatesShuffle;
   window.renderRandomizedOptions = renderRandomizedOptions;
   window.updateMemoUI = updateMemoUI;
-  console.log('[script-patch] bad random sort fixed with Fisher-Yates shuffle');
 })();

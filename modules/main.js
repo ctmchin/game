@@ -27,7 +27,6 @@ function loadLegacyScript() {
       try { return s.getAttribute && (s.getAttribute('src') === './script.js' || s.getAttribute('src') === 'script.js'); } catch(e){return false;}
     });
     if (existing) {
-      console.log('[main] legacy script.js already present in document; skipping injection');
       // still attempt to load patch if not present
       const patchExists = Array.from(document.getElementsByTagName('script')).some(s => { try { return s.getAttribute && (s.getAttribute('src') === './script-patch.js' || s.getAttribute('src') === 'script-patch.js'); } catch(e){return false;} });
       if (!patchExists) {
@@ -42,12 +41,11 @@ function loadLegacyScript() {
     s.src = './script.js';
     s.defer = false; // load and execute immediately
     s.onload = () => {
-      console.log('[main] Legacy script.js loaded from', s.src);
       try {
         const p = document.createElement('script');
         p.src = './script-patch.js';
         p.defer = false;
-        p.onload = () => { console.log('[main] script-patch.js loaded'); };
+        p.onload = () => {};
         p.onerror = (e) => { console.warn('[main] Failed to load script-patch.js', e); };
         document.head.appendChild(p);
       } catch (e) {
@@ -85,4 +83,3 @@ if (typeof document !== 'undefined') {
   }
 }
 
-console.log("All systems loaded.");

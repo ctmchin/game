@@ -181,7 +181,7 @@ function renderWall() {
           ${canEdit ? `<span style="cursor:pointer; margin-left:10px; color:#4facfe;" data-action="edit" data-id="${esc(item.docId)}">✏️修改</span>` : ''}
           ${canDelete ? `<span style="cursor:pointer; margin-left:10px; color:#dc3545;" data-action="delete" data-id="${esc(item.docId)}">🗑️刪除</span>` : ''}
         </span>
-        ${item.docId ? `<span style="cursor:${alreadyLiked ? 'default' : 'pointer'}; opacity:${alreadyLiked ? 0.5 : 1};" data-action="like" data-id="${esc(item.docId)}" data-author="${esc(item.authorUid || '')}">❤️ ${Number(item.likes || 0)}</span>` : ''}
+        ${item.docId ? `<button type="button" aria-label="${alreadyLiked ? '已讚好' : '讚好'}，目前 ${Number(item.likes || 0)} 個讚" ${alreadyLiked ? 'disabled' : ''} style="background:none; border:none; padding:0; font:inherit; color:inherit; cursor:${alreadyLiked ? 'default' : 'pointer'}; opacity:${alreadyLiked ? 0.5 : 1};" data-action="like" data-id="${esc(item.docId)}" data-author="${esc(item.authorUid || '')}">❤️ ${Number(item.likes || 0)}</button>` : ''}
       </div>
     </div>`;
   }).join('');
