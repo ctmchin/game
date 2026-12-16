@@ -782,7 +782,9 @@ var leaderboardSubscribed = false;
 function loadLeaderboard() {
     if(!db || leaderboardSubscribed) return;
     leaderboardSubscribed = true;
-    db.collection('users').where('role', '==', 'student').orderBy('weeklyScore', 'desc').limit(50).onSnapshot((snapshot) => {
+    // No orderBy: where+orderBy needs a composite index that does not
+    // exist, which silently killed this listener. Sort client-side.
+    db.collection('users').where('role', '==', 'student').onSnapshot((snapshot) => {
         const table = document.getElementById('global-leaderboard'); if(!table) return;
         // 未在本週登入/得分的學生，其儲存的 weeklyScore 是上週分數，
         // 顯示為 0 並按今週分數重新排名。
@@ -793,6 +795,10 @@ function loadLeaderboard() {
         let html = `<tr><th>排名</th><th>同學</th><th style="color:#d84315;">本週積分</th><th>總積分</th></tr>`;
         rows.slice(0, 20).forEach((row, i) => { const data = row.data; const isMe = currentUser && data.email === currentUser.email ? 'background:#e3f2fd; font-weight:bold;' : ''; const nameStr = escapeHtmlLegacy((data.equippedEmoji ? data.equippedEmoji + " " : "") + (data.displayName || data.name || '學生')); html += `<tr style="${isMe}"><td>${i + 1}</td><td>${nameStr}</td><td style="color:#d84315; font-weight:bold;">${row.weekly}</td><td>${Number(data.score || 0)}</td></tr>`; });
         table.innerHTML = html;
+    }, (err) => {
+        leaderboardSubscribed = false;
+        const table = document.getElementById('global-leaderboard');
+        if(table) table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`;
     });
 }
 
@@ -800,7 +806,7 @@ var legacyAdminSubscribed = false;
 function loadAdminDashboard() {
     if(!db || !currentUser || currentUser.role !== 'teacher' || legacyAdminSubscribed) return;
     legacyAdminSubscribed = true;
-    db.collection('users').where('role', '==', 'student').orderBy('lastLogin', 'desc').onSnapshot((snapshot) => {
+    db.collection('users').where('role', '==', 'student').onSnapshot((snapshot) => {
         const table = document.getElementById('admin-users-table'); if(!table) return;
         let html = `<tr><th>學生姓名</th><th>帳號</th><th>本週積分</th><th>總積分</th><th>金幣</th><th>最後登入</th></tr>`;
         snapshot.forEach(doc => { const data = doc.data(); html += `<tr><td>${escapeHtmlLegacy(data.name || data.displayName || '學生')}</td><td>${escapeHtmlLegacy(data.email || '無')}</td><td>${Number(data.weeklyScore || 0)}</td><td>${Number(data.score || 0)}</td><td>${Number(data.coins || 0)}</td><td>${escapeHtmlLegacy(data.lastLogin || '未記錄')}</td></tr>`; });
