@@ -781,28 +781,57 @@ function escapeHtmlLegacy(s) { return String(s == null ? '' : s).replace(/&/g, '
 var leaderboardLoading = false;
 function loadLeaderboard() {
     const table = document.getElementById('global-leaderboard'); if(!table) return;
-    if(!db) { table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`; return; }
     if(leaderboardLoading) return;
     leaderboardLoading = true;
     table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">載入中…</td></tr>`;
-    // One-shot get() on every open instead of onSnapshot: the live
-    // listener silently never delivered in some sessions, leaving an
-    // empty table with no error. No orderBy either (composite index).
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000));
-    Promise.race([db.collection('users').where('role', '==', 'student').get(), timeout]).then((snapshot) => {
+    // Read via the Firestore REST API with the signed-in user's token.
+    // The compat SDK's read transport silently never delivered in the
+    // browser (listener and get() alike) while writes worked, leaving
+    // an empty table; REST reads are verified working.
+    const fail = () => {
+        leaderboardLoading = false;
+        table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`;
+    };
+    const render = (docs) => {
         leaderboardLoading = false;
         const week = currentWeekIdLegacy();
-        const rows = [];
-        snapshot.forEach(doc => { const data = doc.data(); rows.push({ data: data, weekly: data.weeklyWeek === week ? Number(data.weeklyScore || 0) : 0 }); });
+        const rows = docs.filter(d => d.role === 'student')
+            .map(d => ({ data: d, weekly: d.weeklyWeek === week ? Number(d.weeklyScore || 0) : 0 }));
         rows.sort((a, b) => (b.weekly - a.weekly) || (Number(b.data.score || 0) - Number(a.data.score || 0)));
         let html = `<tr><th>排名</th><th>同學</th><th style="color:#d84315;">本週積分</th><th>總積分</th></tr>`;
         if(!rows.length) html += `<tr><td colspan="4">暫時未有學生紀錄。</td></tr>`;
         rows.slice(0, 20).forEach((row, i) => { const data = row.data; const isMe = currentUser && data.email === currentUser.email ? 'background:#e3f2fd; font-weight:bold;' : ''; const nameStr = escapeHtmlLegacy((data.equippedEmoji ? data.equippedEmoji + " " : "") + (data.displayName || data.name || '學生')); html += `<tr style="${isMe}"><td>${i + 1}</td><td>${nameStr}</td><td style="color:#d84315; font-weight:bold;">${row.weekly}</td><td>${Number(data.score || 0)}</td></tr>`; });
         table.innerHTML = html;
-    }).catch(() => {
-        leaderboardLoading = false;
-        table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`;
-    });
+    };
+    const parseFields = (fields) => {
+        const out = {};
+        Object.keys(fields || {}).forEach(k => {
+            const v = fields[k] || {};
+            if('stringValue' in v) out[k] = v.stringValue;
+            else if('integerValue' in v) out[k] = Number(v.integerValue);
+            else if('doubleValue' in v) out[k] = Number(v.doubleValue);
+            else if('booleanValue' in v) out[k] = v.booleanValue;
+            else if('timestampValue' in v) out[k] = v.timestampValue;
+        });
+        return out;
+    };
+    (async () => {
+        try {
+            let authUser = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
+            if(!authUser && window.firebase && firebase.auth) {
+                const cred = await firebase.auth().signInAnonymously();
+                authUser = cred.user;
+            }
+            if(!authUser) throw new Error('no auth');
+            const token = await authUser.getIdToken();
+            const resp = await fetch('https://firestore.googleapis.com/v1/projects/ctm-game/databases/(default)/documents/users?pageSize=200', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if(!resp.ok) throw new Error('http ' + resp.status);
+            const json = await resp.json();
+            render((json.documents || []).map(d => parseFields(d.fields)));
+        } catch (e) { fail(); }
+    })();
 }
 
 var legacyAdminSubscribed = false;
