@@ -788,9 +788,10 @@ function loadLeaderboard() {
     // The compat SDK's read transport silently never delivered in the
     // browser (listener and get() alike) while writes worked, leaving
     // an empty table; REST reads are verified working.
-    const fail = () => {
+    const fail = (e) => {
         leaderboardLoading = false;
-        table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`;
+        const detail = e ? escapeHtmlLegacy(String(e.code || e.message || e)) : '';
+        table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。${detail ? '（' + detail + '）' : ''}</td></tr>`;
     };
     const render = (docs) => {
         leaderboardLoading = false;
@@ -830,7 +831,7 @@ function loadLeaderboard() {
             if(!resp.ok) throw new Error('http ' + resp.status);
             const json = await resp.json();
             render((json.documents || []).map(d => parseFields(d.fields)));
-        } catch (e) { fail(); }
+        } catch (e) { fail(e); }
     })();
 }
 
