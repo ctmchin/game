@@ -3,7 +3,7 @@
 // 老師帳號查看全校學生分數：即時更新、搜尋、匯出 CSV
 // ========================================================
 
-import { db } from './firebase.js';
+import { db, auth } from './firebase.js';
 import { effectiveWeeklyScore } from './week.js';
 
 let students = [];
@@ -98,6 +98,36 @@ function exportCsv() {
   URL.revokeObjectURL(url);
 }
 
+// Read via Firestore REST with the signed-in user's token: the compat
+// SDK's read transport silently never delivered in the browser while
+// writes worked (same failure as the honour leaderboard).
+function parseFields(fields) {
+  const out = {};
+  Object.keys(fields || {}).forEach(k => {
+    const v = fields[k] || {};
+    if ('stringValue' in v) out[k] = v.stringValue;
+    else if ('integerValue' in v) out[k] = Number(v.integerValue);
+    else if ('doubleValue' in v) out[k] = Number(v.doubleValue);
+    else if ('booleanValue' in v) out[k] = v.booleanValue;
+    else if ('timestampValue' in v) out[k] = v.timestampValue;
+    else if ('arrayValue' in v) out[k] = (v.arrayValue.values || []).map(x => parseFields({ x }).x);
+  });
+  return out;
+}
+
+async function fetchCollection(name) {
+  let user = auth && auth.currentUser;
+  if (!user && auth) user = (await auth.signInAnonymously()).user;
+  if (!user) throw new Error('no auth');
+  const token = await user.getIdToken();
+  const resp = await fetch(
+    'https://firestore.googleapis.com/v1/projects/ctm-game/databases/(default)/documents/' + name + '?pageSize=200',
+    { headers: { 'Authorization': 'Bearer ' + token } });
+  if (!resp.ok) throw new Error('http ' + resp.status);
+  const json = await resp.json();
+  return (json.documents || []).map(d => ({ uid: d.name.split('/').pop(), ...parseFields(d.fields) }));
+}
+
 function loadAdminDashboard() {
   if (!window.currentUser || window.currentUser.role !== 'teacher') return;
   const search = document.getElementById('admin-search');
@@ -110,44 +140,31 @@ function loadAdminDashboard() {
     exportBtn.dataset.bound = '1';
     exportBtn.addEventListener('click', exportCsv);
   }
-  if (subscribed) { render(); return; }
-  subscribed = true;
-  // No where/orderBy: avoids composite-index requirements and students
-  // missing a field being silently excluded. Filter/sort on the client.
-  db.collection('users').onSnapshot((snapshot) => {
-    students = [];
-    snapshot.forEach(doc => {
-      const data = doc.data() || {};
-      if (data.role === 'teacher') return;
-      students.push({ uid: doc.id, ...data });
-    });
+  fetchCollection('users').then(docs => {
+    students = docs.filter(d => d.role !== 'teacher');
     render();
-  }, renderError);
+  }).catch(renderError);
 
-  db.collection('redemptions').orderBy('timeMs', 'desc').limit(50).onSnapshot((snapshot) => {
+  fetchCollection('redemptions').then(docs => {
     const logDiv = document.getElementById('admin-redemption-log');
     if (!logDiv) return;
-    let html = '';
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      html += `<div style="border-bottom: 1px solid #ccc; padding: 8px 0;"><span style="color:#d84315; font-weight:bold;">[${esc(data.time)}]</span> <strong>${esc(data.name)}</strong> 兌換了 <span style="color:#1976d2;">${esc(data.item)}</span></div>`;
-    });
+    docs.sort((a, b) => Number(b.timeMs || 0) - Number(a.timeMs || 0));
+    const html = docs.slice(0, 50).map(data =>
+      `<div style="border-bottom: 1px solid #ccc; padding: 8px 0;"><span style="color:#d84315; font-weight:bold;">[${esc(data.time)}]</span> <strong>${esc(data.name)}</strong> 兌換了 <span style="color:#1976d2;">${esc(data.item)}</span></div>`).join('');
     logDiv.innerHTML = html || "<p style='color:#888;'>尚無紀錄。</p>";
-  }, () => {
+  }).catch(() => {
     const logDiv = document.getElementById('admin-redemption-log');
     if (logDiv) logDiv.innerHTML = "<p style='color:#888;'>無法讀取兌換紀錄。</p>";
   });
 
-  db.collection('error_stats').orderBy('count', 'desc').limit(10).onSnapshot((snapshot) => {
+  fetchCollection('error_stats').then(docs => {
     const errDiv = document.getElementById('admin-error-log');
     if (!errDiv) return;
-    let html = '';
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      html += `<li><strong style="color:#d32f2f;">錯 ${Number(data.count || 0)} 次</strong>：${esc(data.q)}</li>`;
-    });
+    docs.sort((a, b) => Number(b.count || 0) - Number(a.count || 0));
+    const html = docs.slice(0, 10).map(data =>
+      `<li><strong style="color:#d32f2f;">錯 ${Number(data.count || 0)} 次</strong>：${esc(data.q)}</li>`).join('');
     errDiv.innerHTML = html || "<p style='color:#888;'>太棒了！目前沒有學生答錯任何題目。</p>";
-  }, () => {
+  }).catch(() => {
     const errDiv = document.getElementById('admin-error-log');
     if (errDiv) errDiv.innerHTML = "<p style='color:#888;'>無法讀取錯題紀錄。</p>";
   });
