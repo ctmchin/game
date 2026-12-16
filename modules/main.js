@@ -9,7 +9,7 @@ import './reading.js';      // <-- Reading module (renders passages)
 import './classical-reading.js'; // <-- 閱讀地圖：文言文難度選擇 + 5 題
 import './match-game.js';        // <-- 古今譯配對
 import './boss-game.js';         // <-- 一詞多義打怪
-import './admin.js';             // <-- 教師後台：全校學生分數
+import './admin.js?v=20261216d';             // <-- 教師後台：全校學生分數
 import './sandbox.js';           // <-- 修辭改寫沙盒
 import './walls.js';             // <-- 佳句提煉牆 / 文字接龍 / AI 魔法畫廳
 import './gacha.js';             // <-- 抽卡盲盒
@@ -17,7 +17,7 @@ import './pet.js';
 import './literary.js';         // <-- 文學常識卡（每日一詩已刪除）
 import './translation.js';      // <-- 文言句譯擂台
 import './article-quiz.js';     // <-- 閱讀理解挑戰
-import './review.js';           // <-- 錯題重溫（間隔重複）               // <-- 靈獸進化圖鑑
+import './review.js?v=20261216d';           // <-- 錯題重溫（間隔重複）               // <-- 靈獸進化圖鑑
 import './quotes.js';        // <-- 名人名言
 import './evidence.js';     // <-- 論據配對裁判
 import './home.js';          // <-- 首頁（登入預設畫面）
