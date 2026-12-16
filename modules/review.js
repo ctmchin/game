@@ -388,7 +388,11 @@ function isManualAccount() {
 function ensureCloudMerged(uid) {
   if (cloud.mergedUid === uid) return Promise.resolve(true);
   cloud.status = 'syncing';
-  return W().db.collection('users').doc(uid).get()
+  // Timeout so a hung read cannot leave the UI on 正在同步雲端 forever.
+  const read = W().db.collection('users').doc(uid).get();
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('timeout')), 8000));
+  return Promise.race([read, timeout])
     .then(snap => {
       const data = (snap && snap.exists && typeof snap.data === 'function')
         ? snap.data() : null;

@@ -778,27 +778,30 @@ function redeemItem(index, itemName) { if(confirm(`⚠️ 請在老師面前按�
 
 function escapeHtmlLegacy(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
-var leaderboardSubscribed = false;
+var leaderboardLoading = false;
 function loadLeaderboard() {
-    if(!db || leaderboardSubscribed) return;
-    leaderboardSubscribed = true;
-    // No orderBy: where+orderBy needs a composite index that does not
-    // exist, which silently killed this listener. Sort client-side.
-    db.collection('users').where('role', '==', 'student').onSnapshot((snapshot) => {
-        const table = document.getElementById('global-leaderboard'); if(!table) return;
-        // 未在本週登入/得分的學生，其儲存的 weeklyScore 是上週分數，
-        // 顯示為 0 並按今週分數重新排名。
+    const table = document.getElementById('global-leaderboard'); if(!table) return;
+    if(!db) { table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`; return; }
+    if(leaderboardLoading) return;
+    leaderboardLoading = true;
+    table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">載入中…</td></tr>`;
+    // One-shot get() on every open instead of onSnapshot: the live
+    // listener silently never delivered in some sessions, leaving an
+    // empty table with no error. No orderBy either (composite index).
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000));
+    Promise.race([db.collection('users').where('role', '==', 'student').get(), timeout]).then((snapshot) => {
+        leaderboardLoading = false;
         const week = currentWeekIdLegacy();
         const rows = [];
         snapshot.forEach(doc => { const data = doc.data(); rows.push({ data: data, weekly: data.weeklyWeek === week ? Number(data.weeklyScore || 0) : 0 }); });
         rows.sort((a, b) => (b.weekly - a.weekly) || (Number(b.data.score || 0) - Number(a.data.score || 0)));
         let html = `<tr><th>排名</th><th>同學</th><th style="color:#d84315;">本週積分</th><th>總積分</th></tr>`;
+        if(!rows.length) html += `<tr><td colspan="4">暫時未有學生紀錄。</td></tr>`;
         rows.slice(0, 20).forEach((row, i) => { const data = row.data; const isMe = currentUser && data.email === currentUser.email ? 'background:#e3f2fd; font-weight:bold;' : ''; const nameStr = escapeHtmlLegacy((data.equippedEmoji ? data.equippedEmoji + " " : "") + (data.displayName || data.name || '學生')); html += `<tr style="${isMe}"><td>${i + 1}</td><td>${nameStr}</td><td style="color:#d84315; font-weight:bold;">${row.weekly}</td><td>${Number(data.score || 0)}</td></tr>`; });
         table.innerHTML = html;
-    }, (err) => {
-        leaderboardSubscribed = false;
-        const table = document.getElementById('global-leaderboard');
-        if(table) table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`;
+    }).catch(() => {
+        leaderboardLoading = false;
+        table.innerHTML = `<tr><th>排名</th><th>同學</th><th>本週積分</th><th>總積分</th></tr><tr><td colspan="4">排行榜暫時未能載入，請稍後再試。</td></tr>`;
     });
 }
 
